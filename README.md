@@ -18,3 +18,7 @@ npm run dev       # http://localhost:3100
 ```
 Data is stored in `./data` (git-ignored; credentials are plain text, local use only).
 Only test systems you are allowed to load-test.
+
+## Install as an app (PWA)
+Open the app in Edge/Chrome and click **Install app** (or the install icon in the address bar) for a Windows window with its own icon.
+On a phone, open the hosted address and choose **Add to Home Screen**. Install prompts need `localhost` or HTTPS.

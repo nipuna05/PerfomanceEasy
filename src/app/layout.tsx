@@ -1,7 +1,15 @@
 import "./globals.css";
+import type { Metadata, Viewport } from "next";
 import type { ReactNode } from "react";
+import PwaRegister from "@/components/PwaRegister";
 
-export const metadata = { title: "Performance Easy", description: "Auto-discover, design and run web performance tests" };
+export const metadata: Metadata = {
+  title: "Performance Easy",
+  description: "Auto-discover, design and run web and API performance tests",
+  appleWebApp: { capable: true, title: "PerfEasy", statusBarStyle: "black-translucent" },
+  icons: { icon: "/icon-192.png", apple: "/apple-touch-icon.png" },
+};
+export const viewport: Viewport = { themeColor: "#0f172a", width: "device-width", initialScale: 1 };
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
