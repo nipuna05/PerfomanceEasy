@@ -63,6 +63,7 @@ export default function ProjectPage({ params }: { params: { id: string } }) {
 
   return (
     <>
+      <p style={{ margin: "0 0 10px" }}><a className="btn sec" href="/">← All projects</a></p>
       <div className="panel">
         <div className="row nogrow" style={{ alignItems: "center", justifyContent: "space-between" }}>
           <div><h2 style={{ margin: 0 }}>{p.name}</h2><span className="muted">{p.baseUrl}</span></div>

@@ -22,12 +22,12 @@ export default function RunPage({ params }: { params: { id: string } }) {
 
   return (
     <>
+      <p style={{ margin: "0 0 10px" }}><a className="btn sec" href="/">← All projects</a> <a className="btn sec" href={`/projects/${r.projectId}`}>← {r.projectName}</a></p>
       <div className="panel">
         <div className="row nogrow" style={{ justifyContent: "space-between", alignItems: "center" }}>
           <div><h2 style={{ margin: 0 }}>{r.projectName} - load test</h2>
             <span className="muted">{r.profile.users} users · {r.profile.durationSec}s · {r.status} · {r.elapsedSec}s elapsed</span></div>
           <div className="row nogrow">
-            <a className="btn sec" href={`/projects/${r.projectId}`}>Back to project</a>
             {!active && <button className="sec" onClick={async () => { const n = await (await fetch(`/api/projects/${r.projectId}/runs`, { method: "POST", body: JSON.stringify(r.profile) })).json(); location.href = `/runs/${n.id}`; }}>Run again (same settings)</button>}
             {active && <button className="danger" onClick={() => fetch(`/api/runs/${r.id}/stop`, { method: "POST" })}>Stop</button>}
             <a className="btn" href={`/api/projects/${r.projectId}/report?run=${r.id}`} target="_blank">Open report</a>

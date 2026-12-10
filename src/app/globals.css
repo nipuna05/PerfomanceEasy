@@ -14,3 +14,4 @@ table{border-collapse:collapse;width:100%;font-size:12.5px}th,td{border-bottom:1
 .muted{color:#64748b;font-size:12px}.warn{background:#fef3c7;border:1px solid #fcd34d;border-radius:8px;padding:8px 12px;font-size:13px}
 .log{background:#0f172a;color:#cbd5e1;font:12px/1.5 Consolas,monospace;padding:10px;border-radius:8px;max-height:260px;overflow:auto;white-space:pre-wrap}
 .pill{border-radius:99px;padding:1px 9px;font-size:11px;color:#fff}.ok{background:#16a34a}.bad{background:#dc2626}.mid{background:#ca8a04}
+.pill{display:inline-block;line-height:1.6;white-space:nowrap;align-self:center;flex:none!important;min-width:0!important}
