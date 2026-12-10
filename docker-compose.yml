@@ -1,0 +1,14 @@
+# docker compose up -d --build   ->  http://localhost:3100  (login box: any user name + your password)
+services:
+  performance-easy:
+    build: .
+    ports: ["3100:3100"]
+    environment:
+      # REQUIRED for any server others can reach. The app can send load to any URL, so never leave it open.
+      PE_PASSWORD: ${PE_PASSWORD:?Set PE_PASSWORD, e.g. PE_PASSWORD=choose-a-long-secret docker compose up -d --build}
+    volumes:
+      - pe-data:/data
+    shm_size: "1gb"   # Chromium needs shared memory
+    restart: unless-stopped
+volumes:
+  pe-data:

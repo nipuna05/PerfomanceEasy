@@ -3,7 +3,7 @@ import path from "path";
 import { randomUUID } from "crypto";
 import type { Project, Run } from "./types";
 
-const ROOT = path.join(process.cwd(), "data");
+const ROOT = process.env.PE_DATA_DIR || path.join(process.cwd(), "data");
 const PROJECTS = path.join(ROOT, "projects");
 const RUNS = path.join(ROOT, "runs");
 for (const d of [PROJECTS, RUNS]) fs.mkdirSync(d, { recursive: true });

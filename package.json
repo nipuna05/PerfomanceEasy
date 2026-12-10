@@ -7,7 +7,9 @@
     "build": "next build",
     "start": "next start -p 3100",
     "setup": "playwright install chromium",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "desktop": "next build && electron .",
+    "dist": "next build && electron-builder --win nsis"
   },
   "dependencies": {
     "next": "^14.2.35",
@@ -21,6 +23,36 @@
     "@types/node": "^22.20.8",
     "@types/react": "^18.3.32",
     "@types/react-dom": "^18.3.7",
+    "electron": "^45.7.0",
+    "electron-builder": "^26.18.0",
     "typescript": "5.6"
+  },
+  "main": "electron/main.cjs",
+  "description": "Auto-discover, design and run web and API performance tests",
+  "author": "Performance Easy",
+  "build": {
+    "appId": "com.performanceeasy.app",
+    "productName": "Performance Easy",
+    "asar": false,
+    "directories": {
+      "output": "dist-desktop"
+    },
+    "files": [
+      "electron/**",
+      ".next/**",
+      "public/**",
+      "package.json",
+      "next.config.mjs",
+      "!.next/cache/**"
+    ],
+    "win": {
+      "target": "nsis",
+      "icon": "public/icon-512.png"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "perMachine": false
+    }
   }
 }

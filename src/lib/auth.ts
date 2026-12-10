@@ -11,7 +11,7 @@ export interface Session {
 
 export async function launch(): Promise<Browser> {
   try {
-    return await chromium.launch({ headless: true });
+    return await chromium.launch({ headless: true, args: process.env.PE_NO_SANDBOX ? ["--no-sandbox", "--disable-dev-shm-usage"] : [] });
   } catch (e) {
     throw new Error(
       "Could not start Chromium. Run `npm run setup` once to install the browser. (" + (e as Error).message.split("\n")[0] + ")"

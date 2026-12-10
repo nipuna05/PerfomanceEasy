@@ -22,3 +22,20 @@ Only test systems you are allowed to load-test.
 ## Install as an app (PWA)
 Open the app in Edge/Chrome and click **Install app** (or the install icon in the address bar) for a Windows window with its own icon.
 On a phone, open the hosted address and choose **Add to Home Screen**. Install prompts need `localhost` or HTTPS.
+
+## Windows desktop app
+```
+npm install
+npm run dist      # builds dist-desktop/Performance Easy Setup x.y.z.exe
+npm run desktop   # or just run it without installing
+```
+The first start downloads the test browser (Chromium, about 170 MB) once. Data is kept in `%APPDATA%\performance-easy`.
+The installer is not code-signed, so Windows SmartScreen shows "unknown publisher": choose *More info -> Run anyway*.
+
+## Hosted copy (Docker)
+```
+PE_PASSWORD=choose-a-long-secret docker compose up -d --build   # http://<server>:3100
+```
+`PE_PASSWORD` is required: the app can send load to any URL, so a hosted copy must never be open to everyone.
+Put it behind HTTPS (e.g. a reverse proxy) before sharing it. Data lives in the `pe-data` volume.
+Environment: `PE_PASSWORD` (shared password), `PE_DATA_DIR` (data folder), `PE_NO_SANDBOX=1` (already set in the image).
