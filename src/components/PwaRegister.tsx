@@ -12,5 +12,5 @@ export default function PwaRegister() {
     return () => window.removeEventListener("beforeinstallprompt", h);
   }, []);
   if (!evt) return null;
-  return <button className="sec" style={{ float: "right" }} onClick={() => { evt.prompt(); setEvt(null); }}>Install app</button>;
+  return <button className="sec" style={{ padding: "5px 12px" }} onClick={() => { evt.prompt(); setEvt(null); }}>Install app</button>;
 }

@@ -15,7 +15,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html lang="en">
       <body>
-        <header><a href="/">⚡ Performance Easy</a></header>
+        <header><a className="brand" href="/"><span>⚡</span>Performance Easy</a><nav><a href="/">Projects</a></nav><div className="spacer" /><PwaRegister /></header>
         <main>{children}</main>
       </body>
     </html>

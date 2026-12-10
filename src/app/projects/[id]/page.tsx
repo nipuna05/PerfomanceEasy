@@ -1,6 +1,7 @@
 "use client";
 import { useCallback, useEffect, useState } from "react";
 import ProjectForm from "@/components/ProjectForm";
+import SiteAnalysis from "@/components/SiteAnalysis";
 import CredentialBox from "@/components/CredentialBox";
 import ApiTab from "@/components/ApiTab";
 import ScenarioEditor, { type History } from "@/components/ScenarioEditor";
@@ -76,6 +77,19 @@ export default function ProjectPage({ params }: { params: { id: string } }) {
         {p.restrictions.notes && <p className="warn" style={{ marginTop: 10 }}><b>Limitations:</b> {p.restrictions.notes}</p>}
       </div>
 
+      <div className="stepper">
+        {([
+          ["discover", "Check site", p.probe?.status === "done"],
+          ["discover", "Analyse", p.discovery.status === "done"],
+          ["scenarios", "Scenarios", enabled > 0],
+          ["load", "Run test", runs.length > 0],
+          ["load", "Report", runs.some((r) => r.status === "finished")],
+        ] as const).map(([t, label, done], i, arr) => {
+          const now = !done && arr.slice(0, i).every((x) => x[2]);
+          return <button key={label} className={`step ${done ? "done" : now ? "now" : ""}`} onClick={() => setTab(t)}><i>{done ? "✓" : i + 1}</i><span>{label}</span></button>;
+        })}
+      </div>
+
       <div className="tabs">
         {([["discover", "1a. Discover website"], ["api", "1b. API import"], ["scenarios", `2. Scenarios (${enabled}/${p.scenarios.length})`], ["load", "3. Load test"], ["setup", "Setup & limits"]] as const).map(([k, l]) => (
           <button key={k} className={tab === k ? "on" : ""} onClick={() => setTab(k)}>{l}</button>
@@ -122,7 +136,8 @@ export default function ProjectPage({ params }: { params: { id: string } }) {
           {p.probe?.status === "done" && (!p.probe.needsLogin || p.credentials.length > 0) && !discovering && (
             <button className="sec" onClick={reanalyse}>{p.discovery.pages.length ? "Re-analyse (find new scenarios)" : "Start analysis"}</button>
           )}
-          {p.discovery.log.length > 0 && <div className="log" style={{ marginTop: 12 }}>{p.discovery.log.join("\n")}</div>}
+          {p.discovery.status === "done" && <SiteAnalysis p={p} />}
+          {p.discovery.log.length > 0 && <details style={{ marginTop: 12 }} open={discovering || p.discovery.status === "error"}><summary>Analysis log</summary><div className="log" style={{ marginTop: 8 }}>{p.discovery.log.join("\n")}</div></details>}
           {p.discovery.pages.length > 0 && (
             <table style={{ marginTop: 12 }}>
               <thead><tr><th>Status</th><th>Page</th><th>Load ms</th><th>Forms</th><th>API</th><th>Failed res.</th><th>Console err.</th></tr></thead>

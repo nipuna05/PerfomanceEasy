@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Performance Easy - web &amp; API performance testing</title>
+<meta name="description" content="Give it a URL. It checks the login, analyses the site, builds scenarios, runs the load test and writes the report.">
+<style>
+:root{--brand:#4f46e5;--ink:#0f172a;--muted:#64748b;--line:#e3e8f0}
+*{box-sizing:border-box}body{margin:0;font:16px/1.65 Inter,system-ui,"Segoe UI",sans-serif;color:var(--ink);background:#f4f6fb}
+a{color:var(--brand)}.wrap{max-width:980px;margin:0 auto;padding:0 20px}
+.hero{background:linear-gradient(135deg,#0f172a,#1e1b4b);color:#fff;padding:64px 0 72px}
+.hero h1{font-size:44px;line-height:1.1;margin:0 0 14px;letter-spacing:-1px}.hero h1 span{color:#facc15}
+.hero p{font-size:19px;color:#cbd5e1;max-width:640px;margin:0 0 26px}
+.btn{display:inline-block;background:#facc15;color:#0f172a;font-weight:700;padding:11px 22px;border-radius:10px;text-decoration:none;margin:0 10px 10px 0}
+.btn.ghost{background:transparent;color:#fff;border:1px solid #475569}
+section{padding:44px 0}h2{font-size:28px;letter-spacing:-.5px;margin:0 0 8px}.sub{color:var(--muted);margin:0 0 24px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px}
+.card{background:#fff;border:1px solid var(--line);border-radius:14px;padding:20px;box-shadow:0 4px 14px rgba(15,23,42,.05)}
+.card h3{margin:0 0 6px;font-size:17px}.card p{margin:0;color:var(--muted);font-size:15px}.num{display:inline-grid;place-items:center;width:30px;height:30px;border-radius:99px;background:var(--brand);color:#fff;font-weight:700;margin-bottom:10px}
+img{max-width:100%;border:1px solid var(--line);border-radius:12px;box-shadow:0 8px 30px rgba(15,23,42,.12)}
+.shots{display:grid;gap:26px}.shot figcaption{margin:8px 2px 0;color:var(--muted);font-size:14px}figure{margin:0}
+pre{background:#0b1020;color:#e2e8f0;padding:16px 18px;border-radius:12px;overflow:auto;font-size:14px}code{background:#e8ebf5;padding:1px 6px;border-radius:5px}pre code{background:none;padding:0}
+.note{background:#fef3c7;border:1px solid #fcd34d;border-radius:12px;padding:14px 18px}
+footer{padding:30px 0 50px;color:var(--muted);font-size:14px;text-align:center}
+@media(max-width:600px){.hero h1{font-size:32px}}
+</style></head><body>
+
+<div class="hero"><div class="wrap">
+  <h1>⚡ <span>Performance Easy</span><br>web &amp; API performance testing</h1>
+  <p>Give it a URL. It checks whether a login is needed, analyses the site, builds the test scenarios, runs the load test and writes a proper report with the bugs it found. Free tools only.</p>
+  <a class="btn" href="https://github.com/nipuna05/PerfomanceEasy">Get the code</a>
+  <a class="btn ghost" href="sample-report.html">See a sample report</a>
+</div></div>
+
+<section><div class="wrap">
+  <h2>How it works</h2><p class="sub">Five steps. The app does the thinking, you review.</p>
+  <div class="grid">
+    <div class="card"><div class="num">1</div><h3>Check the site</h3><p>Opens the address and tells you if it needs a login. If it does, it asks for credentials.</p></div>
+    <div class="card"><div class="num">2</div><h3>Analyse</h3><p>Logs in, crawls the pages, records load times, API calls, console errors and failed requests.</p></div>
+    <div class="card"><div class="num">3</div><h3>Scenarios</h3><p>Builds page-navigation and API scenarios automatically. Data-changing (CRUD) ones start switched off.</p></div>
+    <div class="card"><div class="num">4</div><h3>Load test</h3><p>Users, ramp-up, duration and think time. Each credential is a separate logged-in user.</p></div>
+    <div class="card"><div class="num">5</div><h3>Report</h3><p>Bugs by severity against stated standards, per-step p50/p95/p99, a chart. Save as PDF.</p></div>
+    <div class="card"><div class="num">↻</div><h3>Repeat &amp; maintain</h3><p>Run again any time. Re-analysis adds only what is new and flags it, so the checklist stays current.</p></div>
+  </div>
+</div></section>
+
+<section style="background:#fff"><div class="wrap">
+  <h2>Features</h2><p class="sub">Everything runs on your own machine.</p>
+  <div class="grid">
+    <div class="card"><h3>🔒 Login-aware</h3><p>Detects login pages, supports several users and roles, and tests logged-in areas.</p></div>
+    <div class="card"><h3>🧩 API testing</h3><p>Import OpenAPI/Swagger or Postman files. Bearer token, API-key header or a login endpoint per user.</p></div>
+    <div class="card"><h3>🛡️ Safe by design</h3><p>Read-only mode, never-touch URLs, no-CRUD URLs and a notes box. Enforced in the crawler and during the run.</p></div>
+    <div class="card"><h3>🐞 Bug findings</h3><p>Broken pages, slow pages, failed requests, console errors, failed logins, error rate under load.</p></div>
+    <div class="card"><h3>📱 Installable</h3><p>Install as a Windows app from Edge/Chrome, or add to a phone home screen when hosted.</p></div>
+    <div class="card"><h3>💸 Free</h3><p>Next.js, Playwright and undici. No paid tools or accounts.</p></div>
+  </div>
+</div></section>
+
+<section><div class="wrap">
+  <h2>Screenshots</h2><p class="sub">From a real run against a local test site.</p>
+  <div class="shots">
+    <figure class="shot"><img src="img/analysis.png" alt="Website analysis"><figcaption>Website analysis: stats, what the app understood, issues found and a site map.</figcaption></figure>
+    <figure class="shot"><img src="img/scenarios.png" alt="Scenario checklist"><figcaption>Scenario checklist: new scenarios are flagged, and dots show the result of the last runs.</figcaption></figure>
+    <figure class="shot"><img src="img/results.png" alt="Load test results"><figcaption>Live load-test results with pass/fail against your thresholds.</figcaption></figure>
+  </div>
+</div></section>
+
+<section style="background:#fff"><div class="wrap">
+  <h2>Run it</h2><p class="sub">Needs Node.js 20 or newer.</p>
+  <pre><code>git clone https://github.com/nipuna05/PerfomanceEasy.git
+cd PerfomanceEasy
+npm install
+npm run setup     # installs Chromium once
+npm run dev       # open http://localhost:3100</code></pre>
+  <div class="note"><b>Why is there no live demo here?</b> This page is static. The app itself needs a real browser and long-running tests, so it runs on your own PC or a server. Only test systems you are allowed to load-test.</div>
+</div></section>
+
+<footer>Performance Easy · <a href="https://github.com/nipuna05/PerfomanceEasy">GitHub</a></footer>
+</body></html>
