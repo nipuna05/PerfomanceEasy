@@ -24,6 +24,10 @@ export interface Scenario {
   weight: number; // relative share of virtual users
   requiresLogin: boolean;
   generated: boolean;
+  key?: string; // stable id used to merge re-analysis results
+  isNew?: boolean; // found by a later analysis, not reviewed yet
+  gone?: boolean; // no longer found on the site / spec
+  addedAt?: string;
   note?: string;
   steps: Step[];
 }
@@ -74,6 +78,15 @@ export interface ApiAuth {
   tokenPath?: string; // where the token is in the response, e.g. data.accessToken
 }
 
+export interface Probe {
+  status: "running" | "done" | "error";
+  needsLogin?: boolean; // site cannot be used without logging in
+  optionalLogin?: boolean; // public, but a login link exists
+  loginUrl?: string;
+  reason?: string;
+  at?: string;
+}
+
 export interface Project {
   id: string;
   name: string;
@@ -83,6 +96,7 @@ export interface Project {
   maxPages: number;
   maxDepth: number;
   restrictions: Restrictions;
+  probe?: Probe;
   apiAuth: ApiAuth;
   scenarios: Scenario[];
   discovery: {
@@ -91,6 +105,7 @@ export interface Project {
     pages: PageInfo[];
     loginOk?: boolean;
     at?: string;
+    changes?: { added: string[]; gone: string[]; newSteps: number; at: string };
   };
   createdAt: string;
 }

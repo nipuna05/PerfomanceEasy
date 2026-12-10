@@ -1,9 +1,10 @@
 "use client";
 import { useCallback, useEffect, useState } from "react";
 import ProjectForm from "@/components/ProjectForm";
+import CredentialBox from "@/components/CredentialBox";
 import ApiTab from "@/components/ApiTab";
-import ScenarioEditor from "@/components/ScenarioEditor";
-import type { LoadProfile, Project, Run, Scenario } from "@/lib/types";
+import ScenarioEditor, { type History } from "@/components/ScenarioEditor";
+import type { Credential, LoadProfile, Project, Run, Scenario } from "@/lib/types";
 
 const PRESETS: Record<string, Partial<LoadProfile>> = {
   Smoke: { users: 2, rampUpSec: 0, durationSec: 30 },
@@ -19,6 +20,7 @@ export default function ProjectPage({ params }: { params: { id: string } }) {
   const [runs, setRuns] = useState<Omit<Run, "steps">[]>([]);
   const [profile, setProfile] = useState<LoadProfile>({ users: 5, rampUpSec: 10, durationSec: 60, thinkTimeMs: 1000, ignoreTls: false, thresholds: { p95Ms: 2000, errorRatePct: 1 } });
   const [dirty, setDirty] = useState(false);
+  const [history, setHistory] = useState<History>({});
 
   const refresh = useCallback(async () => {
     const [pr, rr] = await Promise.all([fetch(`/api/projects/${id}`).then((r) => r.json()), fetch(`/api/projects/${id}/runs`).then((r) => r.json())]);
@@ -26,16 +28,37 @@ export default function ProjectPage({ params }: { params: { id: string } }) {
     setRuns(rr);
   }, [id, dirty]);
 
-  useEffect(() => { refresh(); }, []); // eslint-disable-line
+  const startProbe = async () => { await fetch(`/api/projects/${id}/probe`, { method: "POST" }); refresh(); };
+  // first visit: check the site automatically
   useEffect(() => {
-    if (p?.discovery.status !== "running") return;
+    (async () => {
+      const pr: Project = await fetch(`/api/projects/${id}`).then((r) => r.json());
+      setP(pr);
+      if (!pr.probe && pr.discovery.status === "idle") await startProbe();
+      else refresh();
+    })();
+  }, []); // eslint-disable-line
+  useEffect(() => {
+    if (tab !== "scenarios") return;
+    fetch(`/api/projects/${id}/checklist`).then((r) => r.json()).then((rows: { id: string; history: History[string] }[]) => setHistory(Object.fromEntries(rows.map((x) => [x.id, x.history]))));
+  }, [tab, id, runs.length]);
+  useEffect(() => {
+    if (p?.discovery.status !== "running" && p?.probe?.status !== "running") return;
     const t = setInterval(refresh, 1500);
     return () => clearInterval(t);
-  }, [p?.discovery.status, refresh]);
+  }, [p?.discovery.status, p?.probe?.status, refresh]);
 
   if (!p) return <p>Loading...</p>;
   const put = (body: Partial<Project>) => fetch(`/api/projects/${id}`, { method: "PUT", body: JSON.stringify(body) }).then((r) => r.json());
-  const discovering = p.discovery.status === "running";
+  const discovering = p.discovery.status === "running" || p.probe?.status === "running";
+  const saveCredsAndAnalyse = async (credentials: Credential[]) => {
+    setP(await put({ credentials }));
+    await fetch(`/api/projects/${id}/discover`, { method: "POST" });
+    refresh();
+  };
+  const reanalyse = async () => { await fetch(`/api/projects/${id}/discover`, { method: "POST" }); refresh(); };
+  const lastRun = runs.find((r) => r.status === "finished" || r.status === "stopped");
+  const repeat = async (prof: LoadProfile) => { const r = await (await fetch(`/api/projects/${id}/runs`, { method: "POST", body: JSON.stringify(prof) })).json(); location.href = `/runs/${r.id}`; };
   const enabled = p.scenarios.filter((s) => s.enabled).length;
 
   return (
@@ -60,11 +83,44 @@ export default function ProjectPage({ params }: { params: { id: string } }) {
 
       {tab === "discover" && (
         <div className="panel">
-          <p>The app logs in with your first user, crawls the site (same domain, up to {p.maxPages} pages), records page loads, API calls, errors and forms, then builds scenarios automatically.</p>
-          <button disabled={discovering} onClick={async () => { await fetch(`/api/projects/${id}/discover`, { method: "POST" }); refresh(); }}>
-            {discovering ? "Discovering..." : p.discovery.pages.length ? "Re-run discovery" : "Start discovery"}
-          </button>
-          {p.discovery.status === "error" && <p className="warn">Discovery failed - see the log below.</p>}
+          <h3>Step 1 - Check the site</h3>
+          {(!p.probe || p.probe.status === "running") && <p>⏳ Opening the site to see whether it needs a login ...</p>}
+          {p.probe?.status === "error" && (
+            <>
+              <p className="warn">{p.probe.reason}</p>
+              <button onClick={startProbe}>Try again</button>
+            </>
+          )}
+          {p.probe?.status === "done" && p.probe.needsLogin && (
+            <p>🔒 <b>This site needs a login.</b> <span className="muted">{p.probe.reason}</span></p>
+          )}
+          {p.probe?.status === "done" && !p.probe.needsLogin && <p>🌐 <b>No login needed.</b> <span className="muted">{p.probe.reason}</span></p>}
+
+          {p.probe?.status === "done" && p.probe.needsLogin && !p.credentials.length && (
+            <div className="warn" style={{ margin: "10px 0" }}>
+              <b>Step 2 - Add credentials.</b> The site can only be analysed after logging in. Enter a valid user and the app will log in and analyse the whole site automatically.
+              <div style={{ marginTop: 10 }}><CredentialBox initial={[]} buttonLabel="Save & analyse site" onSave={saveCredsAndAnalyse} /></div>
+            </div>
+          )}
+          {p.discovery.status === "done" && p.credentials.length > 0 && p.discovery.loginOk === false && (
+            <div className="warn" style={{ margin: "10px 0" }}>
+              <b>Login failed.</b> The app could not log in with these credentials, so only public pages were analysed. Check them and try again.
+              <div style={{ marginTop: 10 }}><CredentialBox initial={p.credentials} buttonLabel="Save & analyse again" onSave={saveCredsAndAnalyse} /></div>
+            </div>
+          )}
+          {p.probe?.optionalLogin && !p.credentials.length && (
+            <details style={{ margin: "10px 0" }}>
+              <summary>Also test logged-in areas? Add credentials (optional)</summary>
+              <div style={{ marginTop: 8 }}><CredentialBox initial={[]} buttonLabel="Save & analyse again" onSave={saveCredsAndAnalyse} /></div>
+            </details>
+          )}
+
+          {(discovering || p.discovery.log.length > 0 || p.discovery.pages.length > 0) && <h3 style={{ marginTop: 16 }}>{p.probe?.needsLogin ? "Step 3" : "Step 2"} - Analyse the site</h3>}
+          {p.discovery.status === "error" && <p className="warn">Analysis failed - see the log below.</p>}
+          {discovering && <p>⏳ Analysing: logging in, crawling pages, recording errors and building scenarios ...</p>}
+          {p.probe?.status === "done" && (!p.probe.needsLogin || p.credentials.length > 0) && !discovering && (
+            <button className="sec" onClick={reanalyse}>{p.discovery.pages.length ? "Re-analyse (find new scenarios)" : "Start analysis"}</button>
+          )}
           {p.discovery.log.length > 0 && <div className="log" style={{ marginTop: 12 }}>{p.discovery.log.join("\n")}</div>}
           {p.discovery.pages.length > 0 && (
             <table style={{ marginTop: 12 }}>
@@ -82,8 +138,24 @@ export default function ProjectPage({ params }: { params: { id: string } }) {
 
       {tab === "scenarios" && (
         <>
-          <p className="muted">Generated scenarios are a starting point. CRUD scenarios start disabled: review the payload, check the restrictions, then tick them on.</p>
-          <ScenarioEditor scenarios={p.scenarios} onChange={(s: Scenario[]) => { setP({ ...p, scenarios: s }); setDirty(true); }} />
+          <div className="panel">
+            <b>Scenario checklist</b>
+            <p className="muted" style={{ margin: "4px 0 8px" }}>Re-analysing keeps your edits and only adds what is new. New scenarios are flagged <span className="pill bad" style={{ background: "#7c3aed" }}>NEW</span> until you review them; ones that vanished from the site are flagged instead of deleted. The dots show the result of the last runs.</p>
+            <div className="row nogrow" style={{ alignItems: "center" }}>
+              <button className="sec" disabled={discovering || dirty} onClick={reanalyse}>{discovering ? "Analysing..." : "Re-analyse site for new scenarios"}</button>
+              <button className="sec" disabled={!p.scenarios.some((x) => x.isNew)} onClick={() => { setP({ ...p, scenarios: p.scenarios.map((x) => ({ ...x, isNew: false })) }); setDirty(true); }}>Mark all as reviewed</button>
+              <span className="muted">{p.scenarios.filter((x) => x.isNew).length} new · {p.scenarios.filter((x) => x.gone).length} not found anymore · {p.scenarios.filter((x) => x.enabled).length} enabled</span>
+            </div>
+            {p.discovery.changes && (p.discovery.changes.added.length > 0 || p.discovery.changes.gone.length > 0 || p.discovery.changes.newSteps > 0) && (
+              <p className="warn" style={{ marginTop: 10 }}>
+                <b>Last analysis ({new Date(p.discovery.changes.at).toLocaleString()}):</b> {p.discovery.changes.added.length} new scenario(s), {p.discovery.changes.newSteps} new step(s) added to existing ones, {p.discovery.changes.gone.length} no longer found.
+                {p.discovery.changes.added.length > 0 && <><br />New: {p.discovery.changes.added.join("; ")}</>}
+                {p.discovery.changes.gone.length > 0 && <><br />Gone: {p.discovery.changes.gone.join("; ")}</>}
+              </p>
+            )}
+          </div>
+          <p className="muted">CRUD scenarios start disabled: review the payload, check the restrictions, then tick them on.</p>
+          <ScenarioEditor history={history} scenarios={p.scenarios} onChange={(s: Scenario[]) => { setP({ ...p, scenarios: s }); setDirty(true); }} />
           <p><button disabled={!dirty} onClick={async () => { await put({ scenarios: p.scenarios }); setDirty(false); }}>{dirty ? "Save scenarios" : "Saved"}</button></p>
         </>
       )}
@@ -106,6 +178,7 @@ export default function ProjectPage({ params }: { params: { id: string } }) {
             </div>
             <p className="muted">{p.credentials.length} user(s) configured - virtual users are spread across them. {enabled} scenario(s) enabled.</p>
             <button disabled={!enabled || dirty} onClick={async () => { const r = await (await fetch(`/api/projects/${id}/runs`, { method: "POST", body: JSON.stringify(profile) })).json(); location.href = `/runs/${r.id}`; }}>Start load test</button>
+            {lastRun && <button className="sec" style={{ marginLeft: 8 }} disabled={!enabled || dirty} onClick={() => repeat(lastRun.profile)}>Repeat last run ({lastRun.profile.users} users, {lastRun.profile.durationSec}s)</button>}
             {dirty && <span className="muted"> Save scenarios first.</span>}
           </div>
           <div className="panel">

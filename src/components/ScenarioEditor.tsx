@@ -4,7 +4,10 @@ import type { Scenario, Step } from "@/lib/types";
 
 const uid = () => Math.random().toString(36).slice(2, 10);
 
-export default function ScenarioEditor({ scenarios, onChange }: { scenarios: Scenario[]; onChange: (s: Scenario[]) => void }) {
+export type History = Record<string, { runId: string; at: string; result: "pass" | "slow" | "fail" }[]>;
+const DOT = { pass: "#16a34a", slow: "#ca8a04", fail: "#dc2626" } as const;
+
+export default function ScenarioEditor({ scenarios, onChange, history = {} }: { scenarios: Scenario[]; onChange: (s: Scenario[]) => void; history?: History }) {
   const [open, setOpen] = useState<string | null>(null);
   const upd = (id: string, patch: Partial<Scenario>) => onChange(scenarios.map((s) => (s.id === id ? { ...s, ...patch, generated: false } : s)));
   const updStep = (sid: string, stid: string, patch: Partial<Step>) =>
@@ -16,7 +19,14 @@ export default function ScenarioEditor({ scenarios, onChange }: { scenarios: Sce
         <div className="panel" key={s.id}>
           <div className="row nogrow" style={{ alignItems: "center" }}>
             <input type="checkbox" checked={s.enabled} onChange={(e) => upd(s.id, { enabled: e.target.checked })} title="Include in load test" />
-            <b style={{ flex: 1 }}>{s.name}</b>
+            <b style={{ flex: 1, opacity: s.gone ? 0.5 : 1 }}>{s.name}</b>
+            {s.isNew && <span className="pill bad" style={{ background: "#7c3aed" }}>NEW</span>}
+            {s.gone && <span className="pill mid">NOT FOUND ANYMORE</span>}
+            <span title="Results of the last runs, newest first (green pass, yellow slow, red fail)" style={{ display: "inline-flex", gap: 3 }}>
+              {(history[s.id] ?? []).length === 0 ? <span className="muted">not run yet</span> : (history[s.id] ?? []).map((h) => (
+                <a key={h.runId} href={`/runs/${h.runId}`} title={`${h.result} - ${new Date(h.at).toLocaleString()}`} style={{ width: 12, height: 12, borderRadius: 99, background: DOT[h.result], display: "inline-block" }} />
+              ))}
+            </span>
             <span className={`pill ${s.type === "crud" ? "bad" : "ok"}`}>{s.type}</span>
             <span className="muted">{s.steps.length} steps</span>
             <button className="sec" onClick={() => setOpen(open === s.id ? null : s.id)}>{open === s.id ? "Close" : "Edit"}</button>

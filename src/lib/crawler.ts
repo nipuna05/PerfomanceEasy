@@ -1,7 +1,7 @@
 import type { Page } from "playwright";
 import { launch, loginInPage, sessionFromContext } from "./auth";
 import { isExcluded } from "./restrictions";
-import { buildScenarios } from "./scenarios";
+import { buildScenarios, mergeScenarios } from "./scenarios";
 import { getProject, saveProject } from "./store";
 import type { FormInfo, PageInfo, Project } from "./types";
 
@@ -48,7 +48,7 @@ export async function discover(projectId: string) {
   };
   const log = (m: string) => update((p) => p.discovery.log.push(`${new Date().toLocaleTimeString()}  ${m}`));
 
-  update((p) => (p.discovery = { status: "running", log: [], pages: [] }));
+  update((p) => (p.discovery = { status: "running", log: [], pages: [], changes: p.discovery.changes }));
   const project = getProject(projectId)!;
   const base = new URL(project.baseUrl);
   const browser = await launch().catch((e) => {
@@ -121,12 +121,13 @@ export async function discover(projectId: string) {
 
     const scenarios = buildScenarios(getProject(projectId)!, pages);
     update((p) => {
+      const m = mergeScenarios(p.scenarios, scenarios, ["nav:", "crud:"]);
       p.discovery.pages = pages;
       p.discovery.loginOk = loginOk;
       p.discovery.status = "done";
       p.discovery.at = new Date().toISOString();
-      // keep hand-made / edited scenarios, replace the generated ones
-      p.scenarios = [...p.scenarios.filter((s) => !s.generated), ...scenarios];
+      p.scenarios = m.merged;
+      p.discovery.changes = { added: m.added, gone: m.gone, newSteps: m.newSteps, at: p.discovery.at };
     });
     log(`Done. ${pages.length} pages, ${scenarios.length} scenarios generated.`);
     await sessionFromContext(ctx, project.baseUrl, project.credentials[0] ?? { id: "", label: "", username: "", password: "" }, !!loginOk);

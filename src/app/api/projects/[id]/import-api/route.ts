@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { importApi } from "@/lib/apiImport";
+import { mergeScenarios } from "@/lib/scenarios";
 import { getProject, saveProject } from "@/lib/store";
 
 export const dynamic = "force-dynamic";
@@ -11,9 +12,10 @@ export async function POST(req: Request, { params }: { params: { id: string } })
   const b = await req.json();
   try {
     const r = await importApi(p, b.kind, b.source, b.value, b.baseUrl);
-    p.scenarios = [...p.scenarios.filter((s) => !(s.generated && (s.type === "api" || s.name.startsWith("API writes")))), ...r.scenarios];
+    const m = mergeScenarios(p.scenarios, r.scenarios, ["api:"]);
+    p.scenarios = m.merged;
     saveProject(p);
-    return NextResponse.json({ endpoints: r.endpoints.length, scenarios: r.scenarios.length, skipped: r.skipped, project: p });
+    return NextResponse.json({ endpoints: r.endpoints.length, scenarios: r.scenarios.length, added: m.added.length, gone: m.gone.length, newSteps: m.newSteps, skipped: r.skipped, project: p });
   } catch (e) {
     return NextResponse.json({ error: (e as Error).message }, { status: 400 });
   }

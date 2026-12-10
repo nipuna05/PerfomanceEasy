@@ -107,13 +107,13 @@ export function endpointsToScenarios(project: Project, endpoints: Endpoint[]): {
     const writes = list.filter((e) => e.method !== "GET");
     skipped += list.filter((e) => e.method === "GET").length - reads.length;
     if (reads.length)
-      scenarios.push({ id: uid(), name: `API reads: ${g}`, type: "api", enabled: true, weight: 2, requiresLogin: needsAuth, generated: true, note: `${reads.length} GET endpoints.`, steps: reads.map((e) => step(e.name, "GET", e.url, undefined, e.headers)) });
+      scenarios.push({ id: uid(), key: `api:reads:${g}`, name: `API reads: ${g}`, type: "api", enabled: true, weight: 2, requiresLogin: needsAuth, generated: true, note: `${reads.length} GET endpoints.`, steps: reads.map((e) => step(e.name, "GET", e.url, undefined, e.headers)) });
     if (r.readOnly) { skipped += writes.length; continue; }
     if (writes.length) {
       const ok = writes.filter((e) => !blockReason(r, e));
       skipped += writes.length - ok.length;
       if (ok.length)
-        scenarios.push({ id: uid(), name: `API writes: ${g}`, type: "crud", enabled: false, weight: 1, requiresLogin: needsAuth, generated: true,
+        scenarios.push({ id: uid(), key: `api:writes:${g}`, name: `API writes: ${g}`, type: "crud", enabled: false, weight: 1, requiresLogin: needsAuth, generated: true,
           note: "Creates / changes real data. Check the sample payloads, then enable.", steps: ok.map((e) => step(e.name, e.method, e.url, e.body, e.headers)) });
     }
   }

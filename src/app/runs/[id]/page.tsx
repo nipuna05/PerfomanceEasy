@@ -28,6 +28,7 @@ export default function RunPage({ params }: { params: { id: string } }) {
             <span className="muted">{r.profile.users} users · {r.profile.durationSec}s · {r.status} · {r.elapsedSec}s elapsed</span></div>
           <div className="row nogrow">
             <a className="btn sec" href={`/projects/${r.projectId}`}>Back to project</a>
+            {!active && <button className="sec" onClick={async () => { const n = await (await fetch(`/api/projects/${r.projectId}/runs`, { method: "POST", body: JSON.stringify(r.profile) })).json(); location.href = `/runs/${n.id}`; }}>Run again (same settings)</button>}
             {active && <button className="danger" onClick={() => fetch(`/api/runs/${r.id}/stop`, { method: "POST" })}>Stop</button>}
             <a className="btn" href={`/api/projects/${r.projectId}/report?run=${r.id}`} target="_blank">Open report</a>
             <a className="btn sec" href={`/api/projects/${r.projectId}/report?run=${r.id}&download=1`}>Download</a>
