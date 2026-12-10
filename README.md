@@ -24,6 +24,7 @@ Open the app in Edge/Chrome and click **Install app** (or the install icon in th
 On a phone, open the hosted address and choose **Add to Home Screen**. Install prompts need `localhost` or HTTPS.
 
 ## Windows desktop app
+Two builds: an **installer** and a **portable** single `.exe` (no install; data and the test browser are kept in a `PerformanceEasyData` folder next to it). Both are on the Releases page.
 ```
 npm install
 npm run dist      # builds dist-desktop/Performance Easy Setup x.y.z.exe

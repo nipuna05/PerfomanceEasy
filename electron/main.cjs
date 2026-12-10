@@ -6,6 +6,8 @@ const http = require("http");
 const { spawn } = require("child_process");
 
 const root = app.isPackaged ? path.join(process.resourcesPath, "app") : path.join(__dirname, "..");
+// Portable build: keep data + test browser next to the .exe so the folder can be moved or run from a USB stick
+if (process.env.PORTABLE_EXECUTABLE_DIR) app.setPath("userData", path.join(process.env.PORTABLE_EXECUTABLE_DIR, "PerformanceEasyData"));
 const userData = app.getPath("userData");
 process.env.PE_DATA_DIR = path.join(userData, "data");
 process.env.PLAYWRIGHT_BROWSERS_PATH = process.env.PE_BROWSERS_PATH || path.join(userData, "browsers");

@@ -9,7 +9,7 @@
     "setup": "playwright install chromium",
     "typecheck": "tsc --noEmit",
     "desktop": "next build && electron .",
-    "dist": "next build && electron-builder --win nsis"
+    "dist": "next build && electron-builder --win nsis portable"
   },
   "dependencies": {
     "next": "^14.2.35",
@@ -46,13 +46,20 @@
       "!.next/cache/**"
     ],
     "win": {
-      "target": "nsis",
+      "target": [
+        "nsis",
+        "portable"
+      ],
       "icon": "public/icon-512.png"
     },
     "nsis": {
       "oneClick": false,
       "allowToChangeInstallationDirectory": true,
-      "perMachine": false
+      "perMachine": false,
+      "artifactName": "Performance-Easy-Setup-${version}.${ext}"
+    },
+    "portable": {
+      "artifactName": "Performance-Easy-Portable-${version}.${ext}"
     }
   }
 }
