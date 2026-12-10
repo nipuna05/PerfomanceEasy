@@ -14,7 +14,7 @@ Web app that tests website and API performance with free tools only (Next.js, Pl
 ```
 npm install
 npm run setup     # installs Chromium once
-npm run dev       # http://localhost:3000
+npm run dev       # http://localhost:3100
 ```
 Data is stored in `./data` (git-ignored; credentials are plain text, local use only).
 Only test systems you are allowed to load-test.
