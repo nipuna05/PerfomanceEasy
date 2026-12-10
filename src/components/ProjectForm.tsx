@@ -6,7 +6,7 @@ type Draft = Pick<Project, "name" | "baseUrl" | "maxPages" | "maxDepth"> & { log
 
 export const emptyDraft = (): Draft => ({
   name: "", baseUrl: "", loginUrl: "", maxPages: 25, maxDepth: 3,
-  credentials: [{ id: "", label: "User 1", username: "", password: "" }],
+  credentials: [],
   restrictions: { readOnly: true, excludePaths: [], noCrudPaths: [], notes: "" },
 });
 
@@ -15,12 +15,13 @@ const lines = (s: string) => s.split("\n").map((x) => x.trim()).filter(Boolean);
 export default function ProjectForm({ initial, submitLabel, onSubmit }: { initial: Draft; submitLabel: string; onSubmit: (d: Draft) => Promise<void> | void }) {
   const [d, setD] = useState<Draft>(initial);
   const [busy, setBusy] = useState(false);
+  const [needsLogin, setNeedsLogin] = useState(initial.credentials.length > 0);
   const set = <K extends keyof Draft>(k: K, v: Draft[K]) => setD((x) => ({ ...x, [k]: v }));
   const setR = <K extends keyof Restrictions>(k: K, v: Restrictions[K]) => set("restrictions", { ...d.restrictions, [k]: v });
   const setCred = (i: number, patch: Partial<Credential>) => set("credentials", d.credentials.map((c, j) => (j === i ? { ...c, ...patch } : c)));
 
   return (
-    <form onSubmit={async (e) => { e.preventDefault(); setBusy(true); try { await onSubmit(d); } finally { setBusy(false); } }}>
+    <form onSubmit={async (e) => { e.preventDefault(); setBusy(true); try { await onSubmit({ ...d, credentials: needsLogin ? d.credentials.filter((c) => c.username) : [] }); } finally { setBusy(false); } }}>
       <div className="panel">
         <h3>Target</h3>
         <div className="row">
@@ -36,16 +37,28 @@ export default function ProjectForm({ initial, submitLabel, onSubmit }: { initia
 
       <div className="panel">
         <h3>Users (credentials)</h3>
-        <p className="muted">Each credential logs in separately. Virtual users are spread across them, so add one per role (admin, normal user ...). Leave empty for a public site. Stored locally in plain text.</p>
-        {d.credentials.map((c, i) => (
-          <div className="row" key={i} style={{ marginBottom: 6 }}>
-            <input placeholder="Label (e.g. Admin)" value={c.label} onChange={(e) => setCred(i, { label: e.target.value })} />
-            <input placeholder="Username / email" value={c.username} onChange={(e) => setCred(i, { username: e.target.value })} />
-            <input type="password" placeholder="Password" value={c.password} onChange={(e) => setCred(i, { password: e.target.value })} />
-            <button type="button" className="sec" style={{ flex: "none" }} onClick={() => set("credentials", d.credentials.filter((_, j) => j !== i))}>Remove</button>
-          </div>
-        ))}
-        <button type="button" className="sec" onClick={() => set("credentials", [...d.credentials, { id: "", label: `User ${d.credentials.length + 1}`, username: "", password: "" }])}>+ Add user</button>
+        <label style={{ display: "flex", gap: 8, alignItems: "center" }}>
+          <input type="checkbox" checked={needsLogin} onChange={(e) => {
+            setNeedsLogin(e.target.checked);
+            if (e.target.checked && !d.credentials.length) set("credentials", [{ id: "", label: "User 1", username: "", password: "" }]);
+          }} />
+          This site needs a login
+        </label>
+        {!needsLogin && <p className="muted">No login: the app tests the public pages only. You can turn this on later in Setup.</p>}
+        {needsLogin && (
+          <>
+            <p className="muted">Each credential logs in separately. Virtual users are spread across them, so add one per role (admin, normal user ...). Stored locally in plain text.</p>
+            {d.credentials.map((c, i) => (
+              <div className="row" key={i} style={{ marginBottom: 6 }}>
+                <input placeholder="Label (e.g. Admin)" value={c.label} onChange={(e) => setCred(i, { label: e.target.value })} />
+                <input placeholder="Username / email" value={c.username} onChange={(e) => setCred(i, { username: e.target.value })} />
+                <input type="password" placeholder="Password" value={c.password} onChange={(e) => setCred(i, { password: e.target.value })} />
+                <button type="button" className="sec" style={{ flex: "none" }} onClick={() => set("credentials", d.credentials.filter((_, j) => j !== i))}>Remove</button>
+              </div>
+            ))}
+            <button type="button" className="sec" onClick={() => set("credentials", [...d.credentials, { id: "", label: `User ${d.credentials.length + 1}`, username: "", password: "" }])}>+ Add user</button>
+          </>
+        )}
       </div>
 
       <div className="panel">
