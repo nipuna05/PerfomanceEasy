@@ -28,6 +28,13 @@ There are no user accounts. Work is grouped by **organization code**:
 - Anyone who has the code has full access to that organization, so share it only with your team. One organization cannot see another's data.
 - Each copy of the app (desktop, portable or hosted) keeps its own data. To work together, use one hosted copy.
 
+## Working as a team (one shared server)
+Everyone must use **one** copy of the app so they see the same data. The quickest way:
+1. On a PC that stays switched on, get the code (`git clone`, or copy the folder) and double-click **`start-server.bat`** (first time it installs and builds, a few minutes).
+2. It prints the addresses to share, e.g. `http://10.1.2.3:3100`. Teammates on the same network open that in their browser, enter the **organization code**, and see the same projects, runs and history.
+3. The first time, Windows asks whether to let Node.js through the firewall: allow it on **private networks**.
+For a server that is always on or reachable from outside the office, use the Docker setup above and set `PE_PASSWORD`.
+
 ## Install as an app (PWA)
 Open the app in Edge/Chrome and click **Install app** (or the install icon in the address bar) for a Windows window with its own icon.
 On a phone, open the hosted address and choose **Add to Home Screen**. Install prompts need `localhost` or HTTPS.

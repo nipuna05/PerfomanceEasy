@@ -9,7 +9,8 @@
     "setup": "playwright install chromium",
     "typecheck": "tsc --noEmit",
     "desktop": "next build && electron .",
-    "dist": "next build && electron-builder --win nsis portable"
+    "dist": "next build && electron-builder --win nsis portable",
+    "serve": "next start -p 3100 -H 0.0.0.0"
   },
   "dependencies": {
     "next": "^14.2.35",
