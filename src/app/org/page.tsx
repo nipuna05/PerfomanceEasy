@@ -74,7 +74,7 @@ export default function OrgPage() {
             <p className="muted">Give it a name (your team or company). We will generate a secret code for it. Everything you test is saved under that code.</p>
             <label>Organization name</label>
             <input autoFocus required placeholder="e.g. QA Team, Acme Ltd" value={name} onChange={(e) => setName(e.target.value)} />
-            {needsKey && (<><label>Admin key</label><input required type="password" placeholder="Given by the person who runs this server" value={key} onChange={(e) => setKey(e.target.value)} /></>)}
+            {needsKey && (<><label>Invite code</label><input required placeholder="INV-XXXX-XXXX-XXXX (from the person who runs this server)" value={key} onChange={(e) => setKey(e.target.value)} /></>)}
             <p style={{ marginTop: 14 }}><button disabled={busy || !name.trim()}>{busy ? "Creating..." : "Create & get my code"}</button></p>
           </form>
         )}

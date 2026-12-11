@@ -31,8 +31,9 @@ Needs a paid plan (disk + 2 GB). Check Render's current pricing.
 Build and push the image (`docker build -t <registry>/performance-easy .`), create a Container App with ingress on port 3100, 2 CPU / 4 GB (or 1 / 2 GB), an Azure Files volume mounted at `/data`, and the settings above as secrets. Ask your IT team if you have an Azure subscription already.
 
 ## After it is live
-1. Open the link, choose **Create an organization**, enter the admin key, and copy the generated code. Give the code to your team.
-2. Desktop app users: **Desktop app + shared server** on the welcome screen, enter the link and the code.
-3. Keep the code private: anyone with it has full access to that organization.
+1. Open `<your link>/admin`, enter the admin key, and create an **invite code** for each new team (single use, optional expiry). Send the team the invite code, never the admin key.
+2. The team opens the link, chooses **Create an organization**, enters its invite code, and gets its own organization code to share inside the team.
+3. Desktop app users: **Desktop app + shared server** on the welcome screen, enter the link and the code.
+4. Keep the codes private: anyone with it has full access to that organization.
 
 The Docker image has not been built on the author's machine yet, so expect to fix small things on the first deploy.
