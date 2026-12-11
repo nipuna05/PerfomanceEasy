@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { BAD_JSON, readJson } from "@/lib/body";
 import { orgOf, unauthorized } from "@/lib/org";
 import { getSettings, saveSettings } from "@/lib/sync";
 
@@ -18,7 +19,8 @@ export async function PUT(req: Request) {
   if (!org) return unauthorized();
   const s = getSettings(org);
   if (!s) return NextResponse.json({ error: "not connected" }, { status: 400 });
-  const b = await req.json();
+  const b = await readJson(req);
+  if (!b) return NextResponse.json(BAD_JSON, { status: 400 });
   saveSettings(org, { ...s, includePasswords: !!b.includePasswords });
   return NextResponse.json({ ok: true });
 }

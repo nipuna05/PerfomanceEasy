@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { BAD_JSON, readJson } from "@/lib/body";
 import { checkTarget } from "@/lib/limits";
 import { orgOf, unauthorized } from "@/lib/org";
 import { listProjects, newProject, uid } from "@/lib/store";
@@ -13,7 +14,8 @@ export function GET(req: Request) {
 export async function POST(req: Request) {
   const org = orgOf(req);
   if (!org) return unauthorized();
-  const b = await req.json();
+  const b = await readJson(req);
+  if (!b) return NextResponse.json(BAD_JSON, { status: 400 });
   if (!b.baseUrl || !/^https?:\/\//i.test(b.baseUrl)) return NextResponse.json({ error: "baseUrl must start with http:// or https://" }, { status: 400 });
   const blocked = await checkTarget(b.baseUrl);
   if (blocked) return NextResponse.json({ error: blocked }, { status: 400 });

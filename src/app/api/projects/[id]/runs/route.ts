@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { BAD_JSON, readJson } from "@/lib/body";
 import { startRun } from "@/lib/runManager";
 import { checkProject, durationCapFor, usersCapFor, verifiedDurationCap, verifiedUsersCap } from "@/lib/limits";
 import { getOrg, ownProject } from "@/lib/org";
@@ -21,7 +22,7 @@ export async function POST(req: Request, { params }: Ctx) {
   const p = o.project;
   const blocked = await checkProject(p);
   if (blocked) return NextResponse.json({ error: blocked }, { status: 400 });
-  const b = (await req.json()) as Partial<LoadProfile>;
+  const b = ((await readJson(req)) ?? {}) as Partial<LoadProfile>; // an empty body means "use the defaults"
   const tier = getOrg(o.org)?.tier;
   const proven = tier === "signup" && unverifiedHosts(o.org, p).length === 0; // every site in this test is proven to be theirs
   const clamp = (v: unknown, lo: number, hi: number, d: number) => Math.min(hi, Math.max(lo, Number(v) || d));

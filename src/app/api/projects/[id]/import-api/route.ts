@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { BAD_JSON, readJson } from "@/lib/body";
 import { importApi } from "@/lib/apiImport";
 import { mergeScenarios } from "@/lib/scenarios";
 import { ownProject } from "@/lib/org";
@@ -11,7 +12,8 @@ export async function POST(req: Request, { params }: { params: { id: string } })
   const o = ownProject(req, params.id);
   if (o instanceof Response) return o;
   const p = o.project;
-  const b = await req.json();
+  const b = await readJson(req);
+  if (!b) return NextResponse.json(BAD_JSON, { status: 400 });
   try {
     const r = await importApi(p, b.kind, b.source, b.value, b.baseUrl);
     const m = mergeScenarios(p.scenarios, r.scenarios, ["api:"]);
