@@ -75,32 +75,32 @@ export default function OrgPage() {
           <form onSubmit={create}>
             <h2>🆕 Create your team space</h2>
             <p className="muted">Give it a name (your team or company). We will generate a secret code for it. Everything you test is saved under that code.</p>
-            <label>Organization name</label>
+            <label>Organization name *</label>
             <input autoFocus required placeholder="e.g. QA Team, Acme Ltd" value={name} onChange={(e) => setName(e.target.value)} />
             {needsKey && (<><label>Invite code</label><input required placeholder="INV-XXXX-XXXX-XXXX (from the person who runs this server)" value={key} onChange={(e) => setKey(e.target.value)} /></>)}
             {signup && (
               <>
                 <h3 style={{ margin: "18px 0 4px" }}>A few quick questions</h3>
-                <p className="muted" style={{ marginTop: 0 }}>Takes 30 seconds. It helps the server owner know who is using this.</p>
-                <label>Your name</label>
-                <input required value={quiz.person} onChange={(e) => setQ("person", e.target.value)} />
-                <label>Email (work or personal)</label>
+                <p className="muted" style={{ marginTop: 0 }}>Only the email and the tick-box are required. The rest is optional and helps the server owner know who is using this.</p>
+                <label>Your name (optional)</label>
+                <input value={quiz.person} onChange={(e) => setQ("person", e.target.value)} />
+                <label>Email (work or personal) *</label>
                 <input required type="email" value={quiz.email} onChange={(e) => setQ("email", e.target.value)} />
-                <label>Company or team</label>
-                <input required value={quiz.company} onChange={(e) => setQ("company", e.target.value)} />
-                <label>Team size</label>
-                <select required value={quiz.teamSize} onChange={(e) => setQ("teamSize", e.target.value)}>
-                  <option value="">Choose...</option>{["1-5", "6-20", "21-100", "100+"].map((x) => <option key={x}>{x}</option>)}
+                <label>Company or team (optional)</label>
+                <input value={quiz.company} onChange={(e) => setQ("company", e.target.value)} />
+                <label>Team size (optional)</label>
+                <select value={quiz.teamSize} onChange={(e) => setQ("teamSize", e.target.value)}>
+                  <option value="">Skip</option>{["1-5", "6-20", "21-100", "100+"].map((x) => <option key={x}>{x}</option>)}
                 </select>
-                <label>What will you test?</label>
-                <select required value={quiz.testKind} onChange={(e) => setQ("testKind", e.target.value)}>
-                  <option value="">Choose...</option>{["Web pages", "APIs", "Both"].map((x) => <option key={x}>{x}</option>)}
+                <label>What will you test? (optional)</label>
+                <select value={quiz.testKind} onChange={(e) => setQ("testKind", e.target.value)}>
+                  <option value="">Skip</option>{["Web pages", "APIs", "Both"].map((x) => <option key={x}>{x}</option>)}
                 </select>
                 <label>Address of the first site or API you will test (optional)</label>
                 <input placeholder="https://www.example.com" value={quiz.site} onChange={(e) => setQ("site", e.target.value)} />
                 <label style={{ display: "flex", gap: 8, alignItems: "flex-start", marginTop: 12 }}>
                   <input type="checkbox" required checked={quiz.consent} onChange={(e) => setQ("consent", e.target.checked)} style={{ width: "auto", marginTop: 3 }} />
-                  <span>I own this site or have permission to load-test it.</span>
+                  <span>I will only load-test sites that I own or have permission to test. *</span>
                 </label>
                 <p className="muted">Organizations created here can run tests of up to {signup.users} virtual users for {signup.seconds} seconds, on public websites only.</p>
               </>

@@ -30,12 +30,10 @@ export async function POST(req: Request) {
       testKind: String(q.testKind || ""), site: String(q.site || "").trim().slice(0, 300),
     };
     if (name.trim().length < 2) return bad("Please give the organization a name.");
-    if (!profile.person) return bad("Please tell us your name.");
     const emailProblem = await checkEmail(profile.email);
     if (emailProblem) return bad(emailProblem);
-    if (!profile.company) return bad("Please enter your company or team.");
-    if (!SIZES.includes(profile.teamSize)) return bad("Please choose your team size.");
-    if (!KINDS.includes(profile.testKind)) return bad("Please choose what you will test.");
+    if (profile.teamSize && !SIZES.includes(profile.teamSize)) return bad("Please choose your team size from the list.");
+    if (profile.testKind && !KINDS.includes(profile.testKind)) return bad("Please choose what you will test from the list.");
     if (q.consent !== true) return bad("Please confirm you have permission to test the site.");
     const siteUrl = /^https?:\/\//i.test(profile.site) ? profile.site : `https://${profile.site}`;
     const blocked = profile.site ? await checkTarget(siteUrl) : null; // optional, but if given it must be a public site
