@@ -65,6 +65,10 @@ export function buildFindings(project: Project, run: Run | null, prev: Run | nul
     if (run.totals.errorRatePct > 5) out.push(F({ severity: "critical", category: "Load test", title: `Error rate ${run.totals.errorRatePct}% under load`, where: "Whole test", detail: `${run.totals.errors} of ${run.totals.requests} requests failed with ${run.profile.users} users.`, standard: "Error rate below threshold." }));
     else if (run.totals.errorRatePct > t.errorRatePct) out.push(F({ severity: "high", category: "Load test", title: `Error rate ${run.totals.errorRatePct}% exceeds ${t.errorRatePct}%`, where: "Whole test", detail: `${run.totals.errors} of ${run.totals.requests} requests failed.`, standard: "Error rate below threshold." }));
     if (run.totals.p95Ms > t.p95Ms) out.push(F({ severity: "high", category: "Load test", title: `Overall p95 ${run.totals.p95Ms} ms exceeds ${t.p95Ms} ms`, where: "Whole test", detail: "95% of requests should complete within the threshold.", standard: "p95 below threshold." }));
+    const blocked = (run.statusCodes["403"] || 0) + (run.statusCodes["429"] || 0);
+    if (run.totals.requests > 0 && blocked / run.totals.requests > 0.2)
+      out.push(F({ severity: "info", category: "Load test", title: `${Math.round((blocked / run.totals.requests) * 100)}% of requests were refused (HTTP 403/429)`, where: "Whole test",
+        detail: "This usually means the site, its firewall (WAF) or a CDN is rate-limiting or blocking the test machine, not that the site is broken. The error rate below is probably caused by this block. Ask the site owner to allow the test machine's address, or run with fewer users.", standard: "-" }));
     for (const s of run.steps) {
       const where = `${s.method} ${s.url}`;
       if (s.errors > 0) {
@@ -192,7 +196,7 @@ ${top.length ? `<h3>Fix these first</h3><ol style="margin:6px 0;padding-left:20p
 <p class=muted>Every finding is measured against the standards listed at the end of this report.</p>
 ${bugs.length ? bugs.map((f) => `<div class="bug" style="border-left-color:${COLORS[f.severity]}"><h4><span class=sev style="background:${COLORS[f.severity]}">${f.severity}</span> &nbsp;${e(f.id)} · ${e(f.title)}</h4>
 <div class=meta>${e(f.category)} · ${e(f.where)}</div><div>${e(f.detail)}</div>${fixHint(f) ? `<div class=fix><b>What to do:</b> ${e(fixHint(f))}</div>` : ""}<div class=std>Standard: ${e(f.standard)}</div></div>`).join("") : `<p style="padding:12px 16px;border-radius:10px;background:#dcfce7;color:#166534;font-weight:600">✔ No bugs were found.</p>`}
-${findings.filter((f) => f.severity === "info").map((f) => `<p class=muted>ℹ ${e(f.detail)}</p>`).join("")}
+${findings.filter((f) => f.severity === "info").map((f) => `<div style="margin:10px 0;padding:10px 14px;border-radius:10px;background:#eff6ff;border:1px solid #bfdbfe;color:#1e3a8a">ℹ <b>${e(f.title)}.</b> ${e(f.detail)}</div>`).join("")}
 </section>
 
 <section>${h2("pages", "Page navigation results")}
