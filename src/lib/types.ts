@@ -119,6 +119,7 @@ export interface LoadProfile {
   thinkTimeMs: number;
   ignoreTls: boolean;
   thresholds: { p95Ms: number; errorRatePct: number };
+  basis?: string; // how the user count was chosen (from the calculator), shown in the report
 }
 
 export interface StepStats {

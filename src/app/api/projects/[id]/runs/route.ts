@@ -31,6 +31,7 @@ export async function POST(req: Request, { params }: Ctx) {
     durationSec: clamp(b.durationSec, 5, proven ? verifiedDurationCap() : durationCapFor(tier), 60),
     thinkTimeMs: clamp(b.thinkTimeMs, 0, 60000, 1000),
     ignoreTls: !!b.ignoreTls,
+    ...(typeof b.basis === "string" && b.basis ? { basis: b.basis.slice(0, 300) } : {}),
     thresholds: { p95Ms: clamp(b.thresholds?.p95Ms, 50, 60000, 2000), errorRatePct: clamp(b.thresholds?.errorRatePct, 0, 100, 1) },
   };
   return NextResponse.json(startRun(p, profile));

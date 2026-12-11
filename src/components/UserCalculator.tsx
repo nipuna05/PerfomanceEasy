@@ -7,7 +7,7 @@ import { useState } from "react";
  */
 type Method = "visits" | "daily" | "registered";
 
-export default function UserCalculator({ max, onUse }: { max: number; onUse: (users: number) => void }) {
+export default function UserCalculator({ max, onUse }: { max: number; onUse: (users: number, basis: string) => void }) {
   const [open, setOpen] = useState(false);
   const [method, setMethod] = useState<Method>("visits");
   const [n, setN] = useState({ visits: 600, minutes: 8, daily: 5000, share: 10, registered: 2000, active: 15 });
@@ -22,6 +22,9 @@ export default function UserCalculator({ max, onUse }: { max: number; onUse: (us
     ["Stress", Math.round(concurrent * 1.5), "150% of the peak: shows what happens when you grow or get a rush"],
     ["Spike", Math.round(concurrent * 2), "double the peak, quickly: for sales, launches and deadlines"],
   ] as const;
+  const how = method === "registered" ? `${n.registered} registered users × ${n.active}% active at the same time at peak = ${concurrent}`
+    : method === "daily" ? `${n.daily} visits/day × ${n.share}% in the busiest hour = ${Math.round(peakVisitsPerHour)} visits/hour; × ${n.minutes} min per visit ÷ 60 = ${concurrent}`
+    : `${n.visits} visits in the busiest hour × ${n.minutes} min per visit ÷ 60 = ${concurrent}`;
   const f = (label: string, k: keyof typeof n, hint?: string) => (
     <div><label>{label}</label><input type="number" min={0} value={n[k]} onChange={(e) => set(k, e.target.value)} />{hint && <span className="muted">{hint}</span>}</div>
   );
@@ -46,8 +49,11 @@ export default function UserCalculator({ max, onUse }: { max: number; onUse: (us
           <table><thead><tr><th>Test</th><th>Virtual users</th><th>Why</th><th /></tr></thead>
             <tbody>{plan.map(([name, u, why]) => (
               <tr key={name}><td><b>{name}</b></td><td>{u}{u > max ? <span className="muted"> (this server allows {max})</span> : ""}</td><td className="muted">{why}</td>
-                <td><button className="sec" style={{ padding: "2px 10px" }} onClick={() => onUse(Math.max(1, Math.min(u, max)))}>Use {Math.min(u, max)}</button></td></tr>
+                <td><button className="sec" style={{ padding: "2px 10px" }} onClick={() => onUse(Math.max(1, Math.min(u, max)), `${name} test: ${Math.max(1, Math.min(u, max))} users. Peak concurrent users (Little\u2019s Law): ${how} users at the same time${name === "Peak time" ? "" : `; ${name} is ${Math.round((u / Math.max(concurrent, 1)) * 100)}% of the peak`}${u > max ? `; limited to ${max} by the server` : ""}.`)}>Use {Math.min(u, max)}</button></td></tr>
             ))}</tbody></table>
+          <details style={{ marginTop: 6 }}><summary>How is this calculated?</summary>
+            <p className="muted" style={{ margin: "6px 0" }}>This is Little&apos;s Law: people in the system at once = arrival rate × time each person stays. Take the numbers from your analytics (for example Google Analytics) or from the web server and load-balancer logs, for the busiest hour of the busiest week (month-end, sale day, enrolment). The share-based methods are estimates, so a real measurement is better. The chosen test size and this reasoning are saved with the run and printed in the report.</p>
+          </details>
           <p className="muted" style={{ marginBottom: 0 }}>Tip: set the think time to what a real person pauses between clicks (3-10 seconds), so each virtual user behaves like one real person.</p>
         </div>
       )}

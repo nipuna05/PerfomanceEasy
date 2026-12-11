@@ -86,3 +86,15 @@ PE_PASSWORD=choose-a-long-secret docker compose up -d --build   # with an extra 
 On a server reachable from the internet, set `PE_PASSWORD` too: the app can send load to any URL, and without it anyone could create an organization.
 Put it behind HTTPS (e.g. a reverse proxy) before sharing it. Data lives in the `pe-data` volume.
 Environment: `PE_PASSWORD` (optional shared password), `PE_DATA_DIR` (data folder), `PE_NO_SANDBOX=1` (already set in the image).
+
+## How we decide the number of virtual users
+A load test should copy the **busiest period** of the system: how many people use it at the same time at peak.
+The **Load test** tab has a calculator for this (Little's Law: people at once = arrival rate × time each person stays):
+
+- from visits in the busiest hour: `visits × average minutes per visit ÷ 60`
+- from visits per day: busiest-hour share (usually 8-15%) × daily visits, then the same formula
+- from registered users: registered users × share active at the same time (staff systems 10-30%, public sites 1-5%)
+
+Real numbers come from analytics or server logs for the busiest hour of the busiest week. The calculator then proposes
+**Normal day (50%)**, **Peak (100%)**, **Stress (150%)** and **Spike (200%)**. Each virtual user acts like one real person
+(opens pages, pauses for the think time, repeats). The chosen size and the reasoning are saved with the run and printed in the report.

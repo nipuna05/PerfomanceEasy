@@ -24,6 +24,7 @@ export default function ProjectPage({ params }: { params: { id: string } }) {
   const [profile, setProfile] = useState<LoadProfile>({ users: 5, rampUpSec: 10, durationSec: 60, thinkTimeMs: 1000, ignoreTls: false, thresholds: { p95Ms: 2000, errorRatePct: 1 } });
   const [dirty, setDirty] = useState(false);
   const [history, setHistory] = useState<History>({});
+  const [basis, setBasis] = useState<{ text: string; users: number } | null>(null);
   const [own, setOwn] = useState<OwnershipData | null>(null);
   const loadOwn = useCallback(() => { fetch(`/api/projects/${id}/ownership`).then((r) => r.json()).then((j) => setOwn(j.hosts ? j : null)).catch(() => {}); }, [id]);
   useEffect(() => { if (tab === "load") loadOwn(); }, [tab, loadOwn, p?.scenarios.length, p?.baseUrl]);
@@ -196,7 +197,7 @@ export default function ProjectPage({ params }: { params: { id: string } }) {
             <h3>Load profile</h3>
             <div className="row nogrow" style={{ marginBottom: 8 }}>{Object.entries(PRESETS).map(([k, v]) => <button key={k} className="sec" onClick={() => setProfile({ ...profile, ...v, users: Math.min(v.users ?? profile.users, limits?.users ?? 100000), durationSec: Math.min(v.durationSec ?? profile.durationSec, limits?.seconds ?? 100000) })}>{k}</button>)}</div>
             {own && <OwnershipBox id={id} data={own} onChange={loadOwn} />}
-            <UserCalculator max={limits?.users ?? 100000} onUse={(u) => setProfile({ ...profile, users: u })} />
+            <UserCalculator max={limits?.users ?? 100000} onUse={(u, text) => { setBasis({ text, users: u }); setProfile({ ...profile, users: u }); }} />
             <div style={{ background: "var(--surface2)", border: "1px solid var(--border)", borderRadius: 10, padding: "12px 14px", marginBottom: 12 }}>
               <label style={{ marginTop: 0 }}>How many virtual users?</label>
               <div style={{ display: "flex", gap: 14, alignItems: "center", flexWrap: "wrap" }}>
@@ -220,7 +221,7 @@ export default function ProjectPage({ params }: { params: { id: string } }) {
               <div><label>&nbsp;</label><label style={{ display: "flex", gap: 6 }}><input type="checkbox" checked={profile.ignoreTls} onChange={(e) => setProfile({ ...profile, ignoreTls: e.target.checked })} />Ignore TLS errors</label></div>
             </div>
             <p className="muted">{p.credentials.length} user(s) configured - virtual users are spread across them. {enabled} scenario(s) enabled.</p>
-            <button disabled={!enabled || dirty} onClick={async () => { const r = await (await fetch(`/api/projects/${id}/runs`, { method: "POST", body: JSON.stringify(profile) })).json(); location.href = `/runs/${r.id}`; }}>Start load test</button>
+            <button disabled={!enabled || dirty} onClick={async () => { const r = await (await fetch(`/api/projects/${id}/runs`, { method: "POST", body: JSON.stringify({ ...profile, basis: basis && basis.users === profile.users ? basis.text : undefined }) })).json(); location.href = `/runs/${r.id}`; }}>Start load test</button>
             {lastRun && <button className="sec" style={{ marginLeft: 8 }} disabled={!enabled || dirty} onClick={() => repeat(lastRun.profile)}>Repeat last run ({lastRun.profile.users} users, {lastRun.profile.durationSec}s)</button>}
             {dirty && <span className="muted"> Save scenarios first.</span>}
           </div>

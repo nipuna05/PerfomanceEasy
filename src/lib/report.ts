@@ -231,7 +231,7 @@ ${table(["Item", "Value"], [
   row(["Read-only mode", r.readOnly ? "ON - no create/update/delete sent" : "off"]),
   row(["Excluded paths", r.excludePaths.join(", ") || "none"]), row(["No-CRUD paths", r.noCrudPaths.join(", ") || "none"]),
   row(["Limitations / notes", r.notes || "none"]),
-  ...(run ? [row(["Load profile", `${run.profile.users} users, ramp-up ${run.profile.rampUpSec}s, duration ${run.profile.durationSec}s, think ${run.profile.thinkTimeMs} ms`]), row(["Run", `${run.status}, ${run.elapsedSec}s elapsed, started ${run.startedAt}`])] : []),
+  ...(run ? [row(["How the user count was chosen", run.profile.basis || "Chosen by the tester (no traffic figures were entered)"]), row(["Load profile", `${run.profile.users} users, ramp-up ${run.profile.rampUpSec}s, duration ${run.profile.durationSec}s, think ${run.profile.thinkTimeMs} ms`]), row(["Run", `${run.status}, ${run.elapsedSec}s elapsed, started ${run.startedAt}`])] : []),
 ].join(""))}
 <h3>Scenarios</h3>
 ${table(["Scenario", "Type", "Enabled", "Weight", "Steps", "Note"], project.scenarios.map((s) => row([s.name, s.type, s.enabled ? "yes" : "no", s.weight, s.steps.length, s.note || ""])).join(""))}
