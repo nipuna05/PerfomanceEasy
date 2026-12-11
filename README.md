@@ -33,6 +33,7 @@ Everyone must use **one** copy of the app so they see the same data. The quickes
 1. On a PC that stays switched on, get the code (`git clone`, or copy the folder) and double-click **`start-server.bat`** (first time it installs and builds, a few minutes).
 2. It prints the addresses to share, e.g. `http://10.1.2.3:3100`. Teammates on the same network open that in their browser, enter the **organization code**, and see the same projects, runs and history.
 3. The first time, Windows asks whether to let Node.js through the firewall: allow it on **private networks**.
+4. **To update the server:** stop it (close the window), run `git pull`, then run `start-server.bat` again. It notices the new code and rebuilds by itself. (Docker: `docker compose up -d --build`.) Browsers may need a refresh (Ctrl+F5).
 For a server that is always on or reachable from outside the office, use the Docker setup above and set `PE_PASSWORD`.
 
 ## Sync between the desktop app and the web server
