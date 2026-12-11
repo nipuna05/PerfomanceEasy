@@ -52,6 +52,7 @@ Set these environment variables on a hosted copy (all optional; with none set th
 | `PE_ADMIN_KEY` | Creating an organization needs this key (shown as an "Admin key" box on the create form). People with an organization code can still enter it. |
 | `PE_ALLOWED_TARGETS` | Only these sites can be crawled or load-tested, e.g. `*.mycompany.com,api.partner.io`. |
 | `PE_BLOCK_PRIVATE=1` | Refuses `localhost`, private networks and cloud-metadata addresses. On by default in the Docker setup. |
+| `PE_PRIVATE_ALLOW` | Exceptions to that block, for company-hosted copies that can reach internal test environments: hosts, `*.` wildcards, single IPs or IPv4 ranges, e.g. `*.mycompany.local,10.20.0.0/16,dev-server`. Cloud-metadata addresses are never allowed. |
 | `PE_MAX_USERS`, `PE_MAX_DURATION` | Caps for one load test (virtual users, seconds). Docker defaults: 200 and 1800. |
 | `PE_PASSWORD` | A browser password box in front of the whole app. |
 

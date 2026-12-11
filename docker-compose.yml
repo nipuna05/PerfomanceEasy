@@ -11,6 +11,7 @@ services:
       # Hosting outside your office - protect the server:
       PE_ADMIN_KEY: ${PE_ADMIN_KEY:-}                 # only people with this key can create organizations
       PE_ALLOWED_TARGETS: ${PE_ALLOWED_TARGETS:-}     # e.g. "*.mycompany.com,api.partner.io" (empty = any public site)
+      PE_PRIVATE_ALLOW: ${PE_PRIVATE_ALLOW:-}          # exceptions to the block, e.g. *.mycompany.local,10.20.0.0/16
       PE_BLOCK_PRIVATE: ${PE_BLOCK_PRIVATE:-1}        # 1 = never test localhost / internal network addresses
       PE_MAX_USERS: ${PE_MAX_USERS:-200}
       PE_MAX_DURATION: ${PE_MAX_DURATION:-1800}

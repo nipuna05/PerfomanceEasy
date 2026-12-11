@@ -8,6 +8,7 @@ GitHub Pages cannot run this app (it needs a server and a real browser), so the 
 | `PE_ADMIN_KEY` | a long random secret | only people who know it can **create** organizations |
 | `PE_ALLOWED_TARGETS` | e.g. `*.mycompany.com` (optional) | limits which sites can be tested |
 | `PE_BLOCK_PRIVATE` | `1` (already set) | blocks localhost / internal addresses |
+| `PE_PRIVATE_ALLOW` | e.g. `*.mycompany.local,10.20.0.0/16` (optional) | exceptions to the block above. Only useful when the server can really reach your internal network (a copy hosted inside the company, or a cloud server with a VPN). A plain Render server cannot. |
 | `PE_MAX_USERS`, `PE_MAX_DURATION` | `200`, `1800` (already set) | caps on test size |
 | `PE_PASSWORD` | optional | extra password box in front of the whole site |
 

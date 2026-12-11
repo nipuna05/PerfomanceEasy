@@ -7,6 +7,8 @@ import type { Project } from "./types";
  *   PE_ADMIN_KEY         creating an organization requires this key
  *   PE_ALLOWED_TARGETS   comma list of hosts that may be tested, e.g. "*.mycompany.com,api.partner.io"
  *   PE_BLOCK_PRIVATE=1   never test localhost / private network / cloud metadata addresses
+ *   PE_PRIVATE_ALLOW     exceptions to that block: hosts or IPv4 ranges that may be tested, e.g. "*.mycompany.local,10.20.0.0/16,dev-server"
+ *                        (cloud metadata 169.254.x.x is never allowed)
  *   PE_MAX_USERS, PE_MAX_DURATION   caps for one load test (users, seconds)
  */
 const list = (v?: string) => (v || "").split(",").map((x) => x.trim().toLowerCase()).filter(Boolean);
@@ -23,6 +25,23 @@ export const maxDuration = () => Math.max(5, Number(process.env.PE_MAX_DURATION)
 
 const hostMatches = (host: string, pattern: string) =>
   pattern.startsWith("*.") ? host === pattern.slice(2) || host.endsWith(pattern.slice(1)) : host === pattern;
+
+const ipToInt = (ip: string) => ip.split(".").reduce((n, x) => n * 256 + Number(x), 0);
+/** "10.20.0.0/16" or a single IPv4 address. */
+function inRange(ip: string, rule: string): boolean {
+  if (!net.isIPv4(ip)) return false;
+  const [base, bits] = rule.split("/");
+  if (!net.isIPv4(base)) return false;
+  const n = bits === undefined ? 32 : Math.min(32, Math.max(0, Number(bits)));
+  if (n === 0) return false; // "0.0.0.0/0" would allow everything: refuse
+  const mask = n === 32 ? 0xffffffff : (~((1 << (32 - n)) - 1)) >>> 0;
+  return (ipToInt(ip) & mask) >>> 0 === (ipToInt(base) & mask) >>> 0;
+}
+/** May this private address be tested because the admin allowed this host or range? */
+function privateAllowed(host: string, ip: string): boolean {
+  if (ip.startsWith("169.254.")) return false; // cloud metadata: never
+  return list(process.env.PE_PRIVATE_ALLOW).some((r) => hostMatches(host, r) || inRange(ip, r));
+}
 
 function isPrivateIp(ip: string): boolean {
   if (net.isIPv4(ip)) {
@@ -45,7 +64,7 @@ export async function checkTarget(rawUrl: string): Promise<string | null> {
   if (process.env.PE_BLOCK_PRIVATE === "1") {
     const ips = net.isIP(host) ? [host] : await dns.lookup(host, { all: true }).then((r) => r.map((x) => x.address)).catch(() => []);
     if (!ips.length) return `Could not resolve "${host}".`;
-    if (ips.some(isPrivateIp)) return `"${host}" is on a private network (localhost or an internal address), which this server cannot reach. Websites on the internet are fine, including pages behind a login. For internal sites use the desktop app on that network.`;
+    if (ips.some((ip) => isPrivateIp(ip) && !privateAllowed(host, ip))) return `"${host}" is on a private network (localhost or an internal address), which this server cannot reach. Websites on the internet are fine, including pages behind a login. For internal sites use the desktop app on that network, or ask the server owner to allow that address.`;
   }
   return null;
 }
