@@ -59,6 +59,8 @@ Wrong organization codes are rate-limited (10 failures per 10 minutes per client
 Example: `PE_ADMIN_KEY=long-secret PE_ALLOWED_TARGETS="*.mycompany.com" docker compose up -d --build`
 
 ## Host it as a web app with a link
+Live copy: https://performance-easy.onrender.com (needs an organization code; creating one needs the admin key).
+
 See [DEPLOY.md](DEPLOY.md) (Render, Fly.io or Azure; config files `render.yaml` and `fly.toml` included).
 
 ## Install as an app (PWA)
