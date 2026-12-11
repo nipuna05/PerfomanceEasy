@@ -19,6 +19,13 @@ export const normalise = (code: string) => code.toUpperCase().replace(/[^A-Z0-9]
 export const hashOf = (code: string) => createHash("sha256").update(normalise(code)).digest("hex");
 const fileOf = (hash: string) => path.join(DIR, `${hash.replace(/[^a-f0-9]/g, "")}.json`);
 
+/** Same code on another machine (sync): recreate the organization locally with the identical code. */
+export function createOrgWithCode(name: string, code: string): string {
+  const hash = hashOf(code);
+  if (!getOrg(hash)) fs.writeFileSync(fileOf(hash), JSON.stringify({ name, code, createdAt: new Date().toISOString() } satisfies Org, null, 2));
+  return hash;
+}
+
 export function createOrg(name: string): { code: string; hash: string } {
   const code = `ORG-${group()}-${group()}-${group()}`; // 12 random characters, about 60 bits
   const hash = hashOf(code);
@@ -35,6 +42,8 @@ export const findByCode = (code: string) => { const h = hashOf(code); return get
 
 /** The organization of the caller (from the cookie), or null. */
 export function orgOf(req: Request): string | null {
+  const hdr = req.headers.get("x-pe-org"); // used by a syncing desktop app instead of the cookie
+  if (hdr) { const h = hashOf(hdr); return getOrg(h) ? h : null; }
   const m = (req.headers.get("cookie") || "").match(new RegExp(`(?:^|;\\s*)${COOKIE}=([a-f0-9]{64})`));
   return m && getOrg(m[1]) ? m[1] : null;
 }

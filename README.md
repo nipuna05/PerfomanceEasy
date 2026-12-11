@@ -35,6 +35,14 @@ Everyone must use **one** copy of the app so they see the same data. The quickes
 3. The first time, Windows asks whether to let Node.js through the firewall: allow it on **private networks**.
 For a server that is always on or reachable from outside the office, use the Docker setup above and set `PE_PASSWORD`.
 
+## Sync between the desktop app and the web server
+Run a shared server (above), then in the desktop app open **Connect to a server**, enter the server address and the organization code.
+- Each side keeps its own copy and works offline. Projects, runs, history and deletions sync both ways: when the app opens, every minute while it is open, and with **Sync now** in the organization menu.
+- Tests run on the PC that starts them, so the desktop app can test sites only reachable from that PC (intranet, VPN). The results sync to everyone.
+- If the same project is edited on both sides, the **newest edit wins** (it compares the two PCs' clocks, so keep them accurate).
+- Saved passwords and tokens are **not** sent unless you tick *Send saved passwords*. A project that arrives without a password never wipes the one you already saved.
+- A project that is running an analysis is skipped until it finishes. Syncing never overwrites a finished run.
+
 ## Hosting outside your office (safety settings)
 Set these environment variables on a hosted copy (all optional; with none set the app is open, which is fine on your own PC):
 

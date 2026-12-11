@@ -90,6 +90,7 @@ export interface Probe {
 export interface Project {
   id: string;
   orgId?: string; // organization that owns it (hash of the code)
+  updatedAt?: string; // last change, used to decide the winner when syncing
   name: string;
   baseUrl: string;
   loginUrl?: string;

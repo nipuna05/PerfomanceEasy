@@ -2,7 +2,10 @@
 import { useEffect, useState } from "react";
 
 export default function OrgPage() {
-  const [mode, setMode] = useState<"enter" | "create">("enter");
+  const [mode, setMode] = useState<"enter" | "create" | "connect">("enter");
+  const [server, setServer] = useState("");
+  const [serverPw, setServerPw] = useState("");
+  const [withPw, setWithPw] = useState(false);
   const [code, setCode] = useState("");
   const [name, setName] = useState("");
   const [created, setCreated] = useState("");
@@ -18,6 +21,14 @@ export default function OrgPage() {
     const r = await fetch("/api/org/enter", { method: "POST", body: JSON.stringify({ code }) });
     const j = await r.json(); setBusy(false);
     if (!r.ok) return setErr(j.error);
+    location.href = "/";
+  };
+  const connect = async (e: React.FormEvent) => {
+    e.preventDefault(); setBusy(true); setErr("");
+    const r = await fetch("/api/sync-client/connect", { method: "POST", body: JSON.stringify({ serverUrl: server, code, serverPassword: serverPw, includePasswords: withPw }) });
+    const j = await r.json(); setBusy(false);
+    if (!r.ok) return setErr(j.error);
+    if (!j.result?.ok) return setErr(j.result?.message || "Connected, but the first sync failed.");
     location.href = "/";
   };
   const create = async (e: React.FormEvent) => {
@@ -48,10 +59,23 @@ export default function OrgPage() {
       <p className="muted">Each organization has its own code. Enter it to open that organization&apos;s projects and test history.</p>
       <div className="tabs" style={{ width: "100%" }}>
         <button className={mode === "enter" ? "on" : ""} style={{ flex: 1 }} onClick={() => { setMode("enter"); setErr(""); }}>I have a code</button>
-        <button className={mode === "create" ? "on" : ""} style={{ flex: 1 }} onClick={() => { setMode("create"); setErr(""); }}>Create a new organization</button>
+        <button className={mode === "create" ? "on" : ""} style={{ flex: 1 }} onClick={() => { setMode("create"); setErr(""); }}>Create new</button>
+        <button className={mode === "connect" ? "on" : ""} style={{ flex: 1 }} onClick={() => { setMode("connect"); setErr(""); }}>Connect to a server</button>
       </div>
       {err && <p className="warn" style={{ marginBottom: 10 }}>{err}</p>}
-      {mode === "enter" ? (
+      {mode === "connect" ? (
+        <form onSubmit={connect}>
+          <p className="muted">For the desktop app: keep working on your own PC and sync projects, runs and history with the shared server. Newest edit wins.</p>
+          <label>Server address</label>
+          <input autoFocus required placeholder="http://10.1.2.3:3100  or  https://perf.mycompany.com" value={server} onChange={(e) => setServer(e.target.value)} />
+          <label>Organization code</label>
+          <input required placeholder="ORG-XXXX-XXXX-XXXX" value={code} onChange={(e) => setCode(e.target.value)} style={{ fontFamily: "Consolas,monospace", letterSpacing: 1 }} />
+          <label>Server password (only if the server has one)</label>
+          <input type="password" value={serverPw} onChange={(e) => setServerPw(e.target.value)} />
+          <label style={{ display: "flex", gap: 8, alignItems: "center", marginTop: 12 }}><input type="checkbox" checked={withPw} onChange={(e) => setWithPw(e.target.checked)} />Also send saved passwords and tokens to the server (off = they stay on this PC)</label>
+          <p style={{ marginTop: 14 }}><button disabled={busy || !server.trim() || !code.trim()}>{busy ? "Connecting and syncing..." : "Connect & sync"}</button></p>
+        </form>
+      ) : mode === "enter" ? (
         <form onSubmit={enter}>
           <label>Organization code</label>
           <input autoFocus required placeholder="ORG-XXXX-XXXX-XXXX" value={code} onChange={(e) => setCode(e.target.value)} style={{ fontFamily: "Consolas,monospace", letterSpacing: 1 }} />

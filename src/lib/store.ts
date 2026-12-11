@@ -37,12 +37,31 @@ export function getProject(id: string): Project | null {
   return p;
 }
 
+/** Normal save: stamps the change time. */
 export function saveProject(p: Project) {
+  p.updatedAt = new Date().toISOString();
   fs.writeFileSync(file(PROJECTS, p.id), JSON.stringify(p, null, 2));
 }
 
-export function deleteProject(id: string) {
+/** Save exactly as received (sync keeps the original change time). */
+export function saveProjectRaw(p: Project) {
+  fs.writeFileSync(file(PROJECTS, p.id), JSON.stringify(p, null, 2));
+}
+
+// Deleting leaves a marker so a later sync deletes the project on the other side too (instead of bringing it back).
+const TOMBS = path.join(ROOT, "tombstones");
+fs.mkdirSync(TOMBS, { recursive: true });
+export interface Tombstone { id: string; orgId: string; at: string }
+export const getTombstone = (id: string) => readJson<Tombstone>(file(TOMBS, id));
+export const listTombstones = (orgId: string): Tombstone[] =>
+  fs.readdirSync(TOMBS).map((f) => readJson<Tombstone>(path.join(TOMBS, f))).filter((t): t is Tombstone => !!t && t.orgId === orgId);
+export const writeTombstone = (t: Tombstone) => fs.writeFileSync(file(TOMBS, t.id), JSON.stringify(t));
+export const clearTombstone = (id: string) => fs.rmSync(file(TOMBS, id), { force: true });
+
+export function deleteProject(id: string, at = new Date().toISOString()) {
+  const p = readJson<Project>(file(PROJECTS, id));
   fs.rmSync(file(PROJECTS, id), { force: true });
+  if (p?.orgId) writeTombstone({ id, orgId: p.orgId, at });
 }
 
 export function newProject(input: Partial<Project>, orgId: string): Project {
