@@ -21,12 +21,12 @@ function readJson<T>(f: string): T | null {
 
 export const uid = () => randomUUID().slice(0, 8);
 
-export function listProjects(): Project[] {
+export function listProjects(orgId: string): Project[] {
   return fs
     .readdirSync(PROJECTS)
     .filter((f) => f.endsWith(".json"))
     .map((f) => readJson<Project>(path.join(PROJECTS, f)))
-    .filter((p): p is Project => !!p)
+    .filter((p): p is Project => !!p && p.orgId === orgId)
     .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
 }
 
@@ -45,9 +45,10 @@ export function deleteProject(id: string) {
   fs.rmSync(file(PROJECTS, id), { force: true });
 }
 
-export function newProject(input: Partial<Project>): Project {
+export function newProject(input: Partial<Project>, orgId: string): Project {
   const p: Project = {
     id: uid(),
+    orgId,
     name: input.name || "Untitled project",
     baseUrl: (input.baseUrl || "").trim(),
     loginUrl: input.loginUrl?.trim() || undefined,

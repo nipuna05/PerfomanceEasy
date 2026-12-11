@@ -1,11 +1,13 @@
-# docker compose up -d --build   ->  http://localhost:3100  (login box: any user name + your password)
+# docker compose up -d --build   ->  http://localhost:3100
+# Access is by organization code (create one on first visit). Optionally add PE_PASSWORD for a second lock in front.
 services:
   performance-easy:
     build: .
     ports: ["3100:3100"]
     environment:
-      # REQUIRED for any server others can reach. The app can send load to any URL, so never leave it open.
-      PE_PASSWORD: ${PE_PASSWORD:?Set PE_PASSWORD, e.g. PE_PASSWORD=choose-a-long-secret docker compose up -d --build}
+      # Optional extra lock: a browser password box in front of everything (also stops strangers creating organizations).
+      # Recommended when the server is reachable from the internet, because the app can send load to any URL.
+      PE_PASSWORD: ${PE_PASSWORD:-}
     volumes:
       - pe-data:/data
     shm_size: "1gb"   # Chromium needs shared memory

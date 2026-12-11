@@ -1,14 +1,16 @@
 import { NextResponse } from "next/server";
 import { importApi } from "@/lib/apiImport";
 import { mergeScenarios } from "@/lib/scenarios";
-import { getProject, saveProject } from "@/lib/store";
+import { ownProject } from "@/lib/org";
+import { saveProject } from "@/lib/store";
 
 export const dynamic = "force-dynamic";
 
 // body: { kind: "openapi" | "postman", source: "url" | "text", value: string, baseUrl?: string }
 export async function POST(req: Request, { params }: { params: { id: string } }) {
-  const p = getProject(params.id);
-  if (!p) return NextResponse.json({ error: "not found" }, { status: 404 });
+  const o = ownProject(req, params.id);
+  if (o instanceof Response) return o;
+  const p = o.project;
   const b = await req.json();
   try {
     const r = await importApi(p, b.kind, b.source, b.value, b.baseUrl);

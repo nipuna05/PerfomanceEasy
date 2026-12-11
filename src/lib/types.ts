@@ -89,6 +89,7 @@ export interface Probe {
 
 export interface Project {
   id: string;
+  orgId?: string; // organization that owns it (hash of the code)
   name: string;
   baseUrl: string;
   loginUrl?: string;
@@ -146,6 +147,7 @@ export interface TimelinePoint {
 
 export interface Run {
   id: string;
+  orgId?: string;
   projectId: string;
   projectName: string;
   profile: LoadProfile;

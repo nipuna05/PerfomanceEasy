@@ -1,17 +1,22 @@
 import { NextResponse } from "next/server";
 import { startRun } from "@/lib/runManager";
-import { getProject, listRuns } from "@/lib/store";
+import { ownProject } from "@/lib/org";
+import { listRuns } from "@/lib/store";
 import type { LoadProfile } from "@/lib/types";
 
 export const dynamic = "force-dynamic";
 type Ctx = { params: { id: string } };
 
-export const GET = (_: Request, { params }: Ctx) =>
-  NextResponse.json(listRuns(params.id).map(({ steps, timeline, errorSamples, ...r }) => r));
+export function GET(req: Request, { params }: Ctx) {
+  const o = ownProject(req, params.id);
+  if (o instanceof Response) return o;
+  return NextResponse.json(listRuns(params.id).filter((r) => r.orgId === o.org).map(({ steps, timeline, errorSamples, ...r }) => r));
+}
 
 export async function POST(req: Request, { params }: Ctx) {
-  const p = getProject(params.id);
-  if (!p) return NextResponse.json({ error: "not found" }, { status: 404 });
+  const o = ownProject(req, params.id);
+  if (o instanceof Response) return o;
+  const p = o.project;
   const b = (await req.json()) as Partial<LoadProfile>;
   const clamp = (v: unknown, lo: number, hi: number, d: number) => Math.min(hi, Math.max(lo, Number(v) || d));
   const profile: LoadProfile = {

@@ -1,15 +1,17 @@
 import { NextResponse } from "next/server";
-import { getProject, listRuns } from "@/lib/store";
+import { ownProject } from "@/lib/org";
+import { listRuns } from "@/lib/store";
 
 export const dynamic = "force-dynamic";
 
 type Result = "pass" | "slow" | "fail";
 
 /** Per scenario: result in each recent run (newest first), so the Scenarios tab can show a living checklist. */
-export function GET(_: Request, { params }: { params: { id: string } }) {
-  const p = getProject(params.id);
-  if (!p) return NextResponse.json({ error: "not found" }, { status: 404 });
-  const runs = listRuns(p.id).filter((r) => r.status === "finished" || r.status === "stopped").slice(0, 8);
+export function GET(req: Request, { params }: { params: { id: string } }) {
+  const o = ownProject(req, params.id);
+  if (o instanceof Response) return o;
+  const p = o.project;
+  const runs = listRuns(p.id).filter((r) => r.orgId === o.org && (r.status === "finished" || r.status === "stopped")).filter((r) => r.status === "finished" || r.status === "stopped").slice(0, 8);
   const rows = p.scenarios.map((s) => {
     const history: { runId: string; at: string; result: Result }[] = [];
     for (const r of runs) {

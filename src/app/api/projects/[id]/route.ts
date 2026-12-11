@@ -1,17 +1,19 @@
 import { NextResponse } from "next/server";
-import { deleteProject, getProject, saveProject, uid } from "@/lib/store";
+import { ownProject } from "@/lib/org";
+import { deleteProject, saveProject, uid } from "@/lib/store";
 
 export const dynamic = "force-dynamic";
 type Ctx = { params: { id: string } };
 
-export function GET(_: Request, { params }: Ctx) {
-  const p = getProject(params.id);
-  return p ? NextResponse.json(p) : NextResponse.json({ error: "not found" }, { status: 404 });
+export function GET(req: Request, { params }: Ctx) {
+  const o = ownProject(req, params.id);
+  return o instanceof Response ? o : NextResponse.json(o.project);
 }
 
 export async function PUT(req: Request, { params }: Ctx) {
-  const p = getProject(params.id);
-  if (!p) return NextResponse.json({ error: "not found" }, { status: 404 });
+  const o = ownProject(req, params.id);
+  if (o instanceof Response) return o;
+  const p = o.project;
   const b = await req.json();
   for (const k of ["name", "baseUrl", "loginUrl", "maxPages", "maxDepth", "restrictions", "apiAuth", "scenarios"] as const)
     if (b[k] !== undefined) (p as unknown as Record<string, unknown>)[k] = b[k];
@@ -20,7 +22,9 @@ export async function PUT(req: Request, { params }: Ctx) {
   return NextResponse.json(p);
 }
 
-export function DELETE(_: Request, { params }: Ctx) {
+export function DELETE(req: Request, { params }: Ctx) {
+  const o = ownProject(req, params.id);
+  if (o instanceof Response) return o;
   deleteProject(params.id);
   return NextResponse.json({ ok: true });
 }

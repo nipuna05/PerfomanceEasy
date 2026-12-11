@@ -67,7 +67,7 @@ export const currentRun = (id: string) => { const l = live.get(id); return l ? s
 
 export function startRun(project: Project, profile: LoadProfile): Run {
   const run: Run = {
-    id: randomUUID().slice(0, 8), projectId: project.id, projectName: project.name, profile, status: "preparing",
+    id: randomUUID().slice(0, 8), orgId: project.orgId, projectId: project.id, projectName: project.name, profile, status: "preparing",
     startedAt: new Date().toISOString(), elapsedSec: 0,
     totals: { requests: 0, errors: 0, errorRatePct: 0, avgMs: 0, p95Ms: 0, rps: 0 },
     steps: [], timeline: [], statusCodes: {}, errorSamples: [], sessions: [],

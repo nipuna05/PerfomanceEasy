@@ -1,6 +1,8 @@
 import "./globals.css";
 import type { Metadata, Viewport } from "next";
 import type { ReactNode } from "react";
+import OrgBadge from "@/components/OrgBadge";
+import OrgGate from "@/components/OrgGate";
 import PwaRegister from "@/components/PwaRegister";
 
 export const metadata: Metadata = {
@@ -15,8 +17,8 @@ export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html lang="en">
       <body>
-        <header><a className="brand" href="/"><span>⚡</span>Performance Easy</a><nav><a href="/">Projects</a></nav><div className="spacer" /><PwaRegister /></header>
-        <main>{children}</main>
+        <header><a className="brand" href="/"><span>⚡</span>Performance Easy</a><nav><a href="/">Projects</a></nav><div className="spacer" /><OrgBadge /><PwaRegister /></header>
+        <main><OrgGate>{children}</OrgGate></main>
       </body>
     </html>
   );
