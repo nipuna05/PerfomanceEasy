@@ -35,6 +35,20 @@ Everyone must use **one** copy of the app so they see the same data. The quickes
 3. The first time, Windows asks whether to let Node.js through the firewall: allow it on **private networks**.
 For a server that is always on or reachable from outside the office, use the Docker setup above and set `PE_PASSWORD`.
 
+## Hosting outside your office (safety settings)
+Set these environment variables on a hosted copy (all optional; with none set the app is open, which is fine on your own PC):
+
+| Variable | What it does |
+|---|---|
+| `PE_ADMIN_KEY` | Creating an organization needs this key (shown as an "Admin key" box on the create form). People with an organization code can still enter it. |
+| `PE_ALLOWED_TARGETS` | Only these sites can be crawled or load-tested, e.g. `*.mycompany.com,api.partner.io`. |
+| `PE_BLOCK_PRIVATE=1` | Refuses `localhost`, private networks and cloud-metadata addresses. On by default in the Docker setup. |
+| `PE_MAX_USERS`, `PE_MAX_DURATION` | Caps for one load test (virtual users, seconds). Docker defaults: 200 and 1800. |
+| `PE_PASSWORD` | A browser password box in front of the whole app. |
+
+Wrong organization codes are rate-limited (10 failures per 10 minutes per client). Put the server behind HTTPS.
+Example: `PE_ADMIN_KEY=long-secret PE_ALLOWED_TARGETS="*.mycompany.com" docker compose up -d --build`
+
 ## Install as an app (PWA)
 Open the app in Edge/Chrome and click **Install app** (or the install icon in the address bar) for a Windows window with its own icon.
 On a phone, open the hosted address and choose **Add to Home Screen**. Install prompts need `localhost` or HTTPS.

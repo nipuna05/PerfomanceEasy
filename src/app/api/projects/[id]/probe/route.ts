@@ -1,12 +1,15 @@
 import { NextResponse } from "next/server";
+import { checkProject } from "@/lib/limits";
 import { ownProject } from "@/lib/org";
 import { probeSite } from "@/lib/probe";
 
 export const dynamic = "force-dynamic";
 
-export function POST(req: Request, { params }: { params: { id: string } }) {
+export async function POST(req: Request, { params }: { params: { id: string } }) {
   const o = ownProject(req, params.id);
   if (o instanceof Response) return o;
+  const blocked = await checkProject(o.project);
+  if (blocked) return NextResponse.json({ error: blocked }, { status: 400 });
   if (o.project.probe?.status === "running" || o.project.discovery.status === "running") return NextResponse.json({ error: "already running" }, { status: 409 });
   void probeSite(params.id);
   return NextResponse.json({ started: true });

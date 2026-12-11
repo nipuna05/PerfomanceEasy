@@ -1,5 +1,5 @@
 "use client";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 export default function OrgPage() {
   const [mode, setMode] = useState<"enter" | "create">("enter");
@@ -9,6 +9,9 @@ export default function OrgPage() {
   const [err, setErr] = useState("");
   const [busy, setBusy] = useState(false);
   const [copied, setCopied] = useState(false);
+  const [key, setKey] = useState("");
+  const [needsKey, setNeedsKey] = useState(false);
+  useEffect(() => { fetch("/api/org/config").then((r) => r.json()).then((j) => setNeedsKey(!!j.createNeedsKey)); }, []);
 
   const enter = async (e: React.FormEvent) => {
     e.preventDefault(); setBusy(true); setErr("");
@@ -19,7 +22,7 @@ export default function OrgPage() {
   };
   const create = async (e: React.FormEvent) => {
     e.preventDefault(); setBusy(true); setErr("");
-    const r = await fetch("/api/org/create", { method: "POST", body: JSON.stringify({ name }) });
+    const r = await fetch("/api/org/create", { method: "POST", body: JSON.stringify({ name, key }) });
     const j = await r.json(); setBusy(false);
     if (!r.ok) return setErr(j.error || "Could not create the organization.");
     setCreated(j.code);
@@ -58,6 +61,7 @@ export default function OrgPage() {
         <form onSubmit={create}>
           <label>Organization name</label>
           <input autoFocus required placeholder="e.g. QA Team, Acme Ltd" value={name} onChange={(e) => setName(e.target.value)} />
+          {needsKey && (<><label>Admin key</label><input required type="password" placeholder="Given by the person who runs this server" value={key} onChange={(e) => setKey(e.target.value)} /></>)}
           <p className="muted" style={{ marginTop: 8 }}>A secret code is generated for it. You will see the code next.</p>
           <p style={{ marginTop: 10 }}><button disabled={busy || !name.trim()}>{busy ? "Creating..." : "Create organization & get code"}</button></p>
         </form>

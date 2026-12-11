@@ -8,6 +8,12 @@ services:
       # Optional extra lock: a browser password box in front of everything (also stops strangers creating organizations).
       # Recommended when the server is reachable from the internet, because the app can send load to any URL.
       PE_PASSWORD: ${PE_PASSWORD:-}
+      # Hosting outside your office - protect the server:
+      PE_ADMIN_KEY: ${PE_ADMIN_KEY:-}                 # only people with this key can create organizations
+      PE_ALLOWED_TARGETS: ${PE_ALLOWED_TARGETS:-}     # e.g. "*.mycompany.com,api.partner.io" (empty = any public site)
+      PE_BLOCK_PRIVATE: ${PE_BLOCK_PRIVATE:-1}        # 1 = never test localhost / internal network addresses
+      PE_MAX_USERS: ${PE_MAX_USERS:-200}
+      PE_MAX_DURATION: ${PE_MAX_DURATION:-1800}
     volumes:
       - pe-data:/data
     shm_size: "1gb"   # Chromium needs shared memory

@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { checkTarget } from "@/lib/limits";
 import { ownProject } from "@/lib/org";
 import { deleteProject, saveProject, uid } from "@/lib/store";
 
@@ -15,6 +16,7 @@ export async function PUT(req: Request, { params }: Ctx) {
   if (o instanceof Response) return o;
   const p = o.project;
   const b = await req.json();
+  for (const u of [b.baseUrl, b.loginUrl]) if (u) { const m = await checkTarget(u); if (m) return NextResponse.json({ error: m }, { status: 400 }); }
   for (const k of ["name", "baseUrl", "loginUrl", "maxPages", "maxDepth", "restrictions", "apiAuth", "scenarios"] as const)
     if (b[k] !== undefined) (p as unknown as Record<string, unknown>)[k] = b[k];
   if (b.credentials) p.credentials = b.credentials.map((c: { id?: string }) => ({ ...c, id: c.id || uid() }));

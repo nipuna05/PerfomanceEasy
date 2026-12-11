@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { startRun } from "@/lib/runManager";
+import { checkProject, maxDuration, maxUsers } from "@/lib/limits";
 import { ownProject } from "@/lib/org";
 import { listRuns } from "@/lib/store";
 import type { LoadProfile } from "@/lib/types";
@@ -17,12 +18,14 @@ export async function POST(req: Request, { params }: Ctx) {
   const o = ownProject(req, params.id);
   if (o instanceof Response) return o;
   const p = o.project;
+  const blocked = await checkProject(p);
+  if (blocked) return NextResponse.json({ error: blocked }, { status: 400 });
   const b = (await req.json()) as Partial<LoadProfile>;
   const clamp = (v: unknown, lo: number, hi: number, d: number) => Math.min(hi, Math.max(lo, Number(v) || d));
   const profile: LoadProfile = {
-    users: clamp(b.users, 1, 2000, 5),
+    users: clamp(b.users, 1, maxUsers(), 5),
     rampUpSec: clamp(b.rampUpSec, 0, 3600, 10),
-    durationSec: clamp(b.durationSec, 5, 7200, 60),
+    durationSec: clamp(b.durationSec, 5, maxDuration(), 60),
     thinkTimeMs: clamp(b.thinkTimeMs, 0, 60000, 1000),
     ignoreTls: !!b.ignoreTls,
     thresholds: { p95Ms: clamp(b.thresholds?.p95Ms, 50, 60000, 2000), errorRatePct: clamp(b.thresholds?.errorRatePct, 0, 100, 1) },
