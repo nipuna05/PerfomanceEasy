@@ -199,10 +199,11 @@ export default function ProjectPage({ params }: { params: { id: string } }) {
           </div>
           <div className="panel">
             <h3>Previous runs</h3>
-            <table><thead><tr><th>Started</th><th>Status</th><th>Users</th><th>Requests</th><th>Errors</th><th>p95</th><th>Verdict</th></tr></thead>
-              <tbody>{runs.map((r) => (
+            <table><thead><tr><th>Started</th><th>Status</th><th>Users</th><th>Requests</th><th>Errors</th><th>p95</th><th>Verdict</th><th /></tr></thead>
+              <tbody>{runs.map((r, i) => (
                 <tr key={r.id}><td><a href={`/runs/${r.id}`}>{new Date(r.startedAt).toLocaleString()}</a></td><td>{r.status}</td><td>{r.profile.users}</td><td>{r.totals.requests}</td><td>{r.totals.errorRatePct}%</td><td>{r.totals.p95Ms} ms</td>
-                  <td>{r.verdict ? <span className={`pill ${r.verdict.passed ? "ok" : "bad"}`}>{r.verdict.passed ? "PASS" : "FAIL"}</span> : "-"}</td></tr>
+                  <td>{r.verdict ? <span className={`pill ${r.verdict.passed ? "ok" : "bad"}`}>{r.verdict.passed ? "PASS" : "FAIL"}</span> : "-"}</td>
+                  <td>{runs[i + 1] && <a href={`/projects/${id}/compare?a=${runs[i + 1].id}&b=${r.id}`}>Compare with previous</a>}</td></tr>
               ))}</tbody></table>
           </div>
         </>

@@ -4,6 +4,7 @@ import type { Run } from "@/lib/types";
 
 export default function RunPage({ params }: { params: { id: string } }) {
   const [r, setR] = useState<Run | null>(null);
+  const [prev, setPrev] = useState<string | null>(null);
   useEffect(() => {
     let stop = false;
     const tick = async () => {
@@ -14,6 +15,14 @@ export default function RunPage({ params }: { params: { id: string } }) {
     tick();
     return () => { stop = true; };
   }, [params.id]);
+
+  useEffect(() => {
+    if (!r || r.status === "running" || r.status === "preparing") return;
+    fetch(`/api/projects/${r.projectId}/runs`).then((x) => x.json()).then((list: Run[]) => {
+      const older = list.filter((x) => x.id !== r.id && (x.status === "finished" || x.status === "stopped") && x.startedAt < r.startedAt);
+      setPrev(older[0]?.id ?? null); // list is newest first
+    });
+  }, [r?.id, r?.status]); // eslint-disable-line
 
   if (!r) return <p>Loading...</p>;
   const active = r.status === "running" || r.status === "preparing";
@@ -28,6 +37,7 @@ export default function RunPage({ params }: { params: { id: string } }) {
           <div><h2 style={{ margin: 0 }}>{r.projectName} - load test</h2>
             <span className="muted">{r.profile.users} users · {r.profile.durationSec}s · {r.status} · {r.elapsedSec}s elapsed</span></div>
           <div className="row nogrow">
+            {!active && prev && <a className="btn sec" href={`/projects/${r.projectId}/compare?a=${prev}&b=${r.id}`}>Compare with previous run</a>}
             {!active && <button className="sec" onClick={async () => { const n = await (await fetch(`/api/projects/${r.projectId}/runs`, { method: "POST", body: JSON.stringify(r.profile) })).json(); location.href = `/runs/${n.id}`; }}>Run again (same settings)</button>}
             {active && <button className="danger" onClick={() => fetch(`/api/runs/${r.id}/stop`, { method: "POST" })}>Stop</button>}
             <a className="btn" href={`/api/projects/${r.projectId}/report?run=${r.id}`} target="_blank">Open report</a>

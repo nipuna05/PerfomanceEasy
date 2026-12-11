@@ -7,6 +7,7 @@ Web app that tests website and API performance with free tools only (Next.js, Pl
 3. **Scenarios** - review, edit, enable or disable. Write (CRUD) scenarios are generated *disabled*.
 4. **Load test** - users, ramp-up, duration, think time, pass/fail thresholds. Several credentials = several separate logged-in users.
 5. **Report** - HTML report (Ctrl+P for PDF): bugs by severity, page results, per-step p50/p95/p99, chart, limitations used, standards.
+6. **Compare runs** - on any run, "Compare with previous run" shows what got slower, faster, fixed or started failing.
 
 **Limitations**: per project, read-only mode, never-touch URLs and no-CRUD URLs (`*` wildcard). They apply to the crawler, generation and the load run itself.
 
