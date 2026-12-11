@@ -1,0 +1,25 @@
+# Render "Blueprint": in Render choose New > Blueprint, pick this repository, then fill in the secret values.
+services:
+  - type: web
+    name: performance-easy
+    runtime: docker
+    dockerfilePath: ./Dockerfile
+    plan: standard            # 2 GB RAM: the test browser (Chromium) needs more than the smallest plans
+    healthCheckPath: /api/health
+    disk:
+      name: pe-data           # keeps organizations, projects and runs across restarts and deploys
+      mountPath: /data
+      sizeGB: 1
+    envVars:
+      - key: PE_ADMIN_KEY       # only people with this key can create organizations (choose a long secret)
+        sync: false
+      - key: PE_ALLOWED_TARGETS # optional, e.g. "*.mycompany.com,api.partner.io" (empty = any public site)
+        sync: false
+      - key: PE_PASSWORD        # optional extra password box in front of everything
+        sync: false
+      - key: PE_BLOCK_PRIVATE
+        value: "1"
+      - key: PE_MAX_USERS
+        value: "200"
+      - key: PE_MAX_DURATION
+        value: "1800"

@@ -58,6 +58,9 @@ Set these environment variables on a hosted copy (all optional; with none set th
 Wrong organization codes are rate-limited (10 failures per 10 minutes per client). Put the server behind HTTPS.
 Example: `PE_ADMIN_KEY=long-secret PE_ALLOWED_TARGETS="*.mycompany.com" docker compose up -d --build`
 
+## Host it as a web app with a link
+See [DEPLOY.md](DEPLOY.md) (Render, Fly.io or Azure; config files `render.yaml` and `fly.toml` included).
+
 ## Install as an app (PWA)
 Open the app in Edge/Chrome and click **Install app** (or the install icon in the address bar) for a Windows window with its own icon.
 On a phone, open the hosted address and choose **Add to Home Screen**. Install prompts need `localhost` or HTTPS.

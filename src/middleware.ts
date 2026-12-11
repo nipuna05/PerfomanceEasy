@@ -6,7 +6,7 @@ import { NextResponse, type NextRequest } from "next/server";
  */
 export function middleware(req: NextRequest) {
   const pw = process.env.PE_PASSWORD;
-  if (!pw) return NextResponse.next();
+  if (!pw || req.nextUrl.pathname === "/api/health") return NextResponse.next();
   const h = req.headers.get("authorization") || "";
   if (h.startsWith("Basic ")) {
     const decoded = atob(h.slice(6));
