@@ -22,6 +22,8 @@ export default function ProjectPage({ params }: { params: { id: string } }) {
   const [profile, setProfile] = useState<LoadProfile>({ users: 5, rampUpSec: 10, durationSec: 60, thinkTimeMs: 1000, ignoreTls: false, thresholds: { p95Ms: 2000, errorRatePct: 1 } });
   const [dirty, setDirty] = useState(false);
   const [history, setHistory] = useState<History>({});
+  const [limits, setLimits] = useState<{ users: number; seconds: number } | null>(null);
+  useEffect(() => { fetch("/api/org").then((r) => r.json()).then((j) => setLimits(j.limits || null)).catch(() => {}); }, []);
 
   const refresh = useCallback(async () => {
     const [pr, rr] = await Promise.all([fetch(`/api/projects/${id}`).then((r) => r.json()), fetch(`/api/projects/${id}/runs`).then((r) => r.json())]);
@@ -188,9 +190,20 @@ export default function ProjectPage({ params }: { params: { id: string } }) {
         <>
           <div className="panel">
             <h3>Load profile</h3>
-            <div className="row nogrow" style={{ marginBottom: 8 }}>{Object.entries(PRESETS).map(([k, v]) => <button key={k} className="sec" onClick={() => setProfile({ ...profile, ...v })}>{k}</button>)}</div>
+            <div className="row nogrow" style={{ marginBottom: 8 }}>{Object.entries(PRESETS).map(([k, v]) => <button key={k} className="sec" onClick={() => setProfile({ ...profile, ...v, users: Math.min(v.users ?? profile.users, limits?.users ?? 100000), durationSec: Math.min(v.durationSec ?? profile.durationSec, limits?.seconds ?? 100000) })}>{k}</button>)}</div>
+            <div style={{ background: "var(--surface2)", border: "1px solid var(--border)", borderRadius: 10, padding: "12px 14px", marginBottom: 12 }}>
+              <label style={{ marginTop: 0 }}>How many virtual users?</label>
+              <div style={{ display: "flex", gap: 14, alignItems: "center", flexWrap: "wrap" }}>
+                <input type="range" min={1} max={Math.max(limits?.users ?? 200, 1)} value={Math.min(profile.users, limits?.users ?? 200)} onChange={(e) => setProfile({ ...profile, users: +e.target.value })} style={{ flex: 1, minWidth: 180, padding: 0 }} />
+                <input type="number" min={1} max={limits?.users ?? undefined} value={profile.users} onChange={(e) => setProfile({ ...profile, users: Math.max(1, Math.min(+e.target.value || 1, limits?.users ?? 100000)) })} style={{ width: 90 }} />
+              </div>
+              <div className="row nogrow" style={{ marginTop: 8 }}>
+                {[1, 5, 10, 20, 50, 100, 200, 500].filter((n) => !limits || n <= limits.users).map((n) => <button key={n} className={profile.users === n ? "" : "sec"} style={{ padding: "3px 12px" }} onClick={() => setProfile({ ...profile, users: n })}>{n}</button>)}
+              </div>
+              <p className="muted" style={{ margin: "8px 0 0" }}>One virtual user behaves like one person browsing: it opens the pages one after another, pauses for the think time, and repeats. {profile.users} user{profile.users === 1 ? "" : "s"} means about {profile.users} {profile.users === 1 ? "person" : "people"} using the site at the same time.{limits ? ` This server allows up to ${limits.users} users and ${limits.seconds} seconds per test.` : ""}</p>
+              {profile.users > 100 && <p className="warn" style={{ marginTop: 8 }}>Large tests put real pressure on the site. Only use this on systems you own or have permission to test, and start smaller first.</p>}
+            </div>
             <div className="row">
-              <div><label>Virtual users</label><input type="number" value={profile.users} onChange={(e) => setProfile({ ...profile, users: +e.target.value })} /></div>
               <div><label>Ramp-up (s)</label><input type="number" value={profile.rampUpSec} onChange={(e) => setProfile({ ...profile, rampUpSec: +e.target.value })} /></div>
               <div><label>Duration (s)</label><input type="number" value={profile.durationSec} onChange={(e) => setProfile({ ...profile, durationSec: +e.target.value })} /></div>
               <div><label>Think time (ms)</label><input type="number" value={profile.thinkTimeMs} onChange={(e) => setProfile({ ...profile, thinkTimeMs: +e.target.value })} /></div>
