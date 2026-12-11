@@ -1,11 +1,13 @@
 "use client";
 import { useState } from "react";
 
+interface OrgRow { name: string; createdAt: string; tier: string; projects: number; profile: { person: string; email: string; company: string; teamSize: string; testKind: string; site: string } | null }
 interface Invite { id: string; code: string; note: string; createdAt: string; expiresAt?: string; usedAt?: string }
 
 export default function AdminPage() {
   const [key, setKey] = useState("");
   const [list, setList] = useState<Invite[] | null>(null);
+  const [orgs, setOrgs] = useState<OrgRow[]>([]);
   const [note, setNote] = useState("");
   const [days, setDays] = useState("7");
   const [err, setErr] = useState("");
@@ -17,7 +19,7 @@ export default function AdminPage() {
     if (!r.ok) throw new Error(j.error || "Request failed");
     return j;
   };
-  const load = async () => { try { setErr(""); setList(await call("/api/admin/invites")); } catch (e) { setErr((e as Error).message); setList(null); } };
+  const load = async () => { try { setErr(""); setList(await call("/api/admin/invites")); setOrgs(await call("/api/admin/orgs")); } catch (e) { setErr((e as Error).message); setList(null); } };
   const make = async () => { try { setErr(""); await call("/api/admin/invites", { method: "POST", body: JSON.stringify({ note, days: Number(days) || 0 }) }); setNote(""); await load(); } catch (e) { setErr((e as Error).message); } };
   const del = async (id: string) => { try { await call(`/api/admin/invites/${id}`, { method: "DELETE" }); await load(); } catch (e) { setErr((e as Error).message); } };
   const copy = (code: string) => { navigator.clipboard?.writeText(code); setCopied(code); setTimeout(() => setCopied(""), 1500); };
@@ -25,8 +27,8 @@ export default function AdminPage() {
 
   return (
     <div style={{ maxWidth: 760, margin: "0 auto" }}>
-      <h1>Admin: invite codes</h1>
-      <p className="muted">An invite code lets one new team create its organization. It works once, then stops. Share the invite code, never the admin key.</p>
+      <h1>Admin</h1>
+      <p className="muted">Invite codes are for servers that are not open to self sign-up: an invite code lets one new team create its organization. It works once, then stops. Share the invite code, never the admin key.</p>
       {err && <p className="warn">{err}</p>}
       {list === null ? (
         <div className="card">
@@ -61,6 +63,24 @@ export default function AdminPage() {
                       {state(i) === "unused" && <button className="ghost" onClick={() => copy(i.code)}>{copied === i.code ? "Copied" : "Copy"}</button>}{" "}
                       <button className="danger" onClick={() => del(i.id)}>Delete</button>
                     </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <div className="card">
+            <b>Organizations ({orgs.length})</b>
+            <table>
+              <thead><tr><th>Created</th><th>Organization</th><th>Who</th><th>Tests</th><th>Projects</th></tr></thead>
+              <tbody>
+                {orgs.length === 0 && <tr><td colSpan={5} className="muted">None yet.</td></tr>}
+                {orgs.map((o, i) => (
+                  <tr key={i}>
+                    <td>{o.createdAt.slice(0, 10)}</td>
+                    <td><b>{o.name}</b>{o.tier === "signup" ? "" : <span className="muted"> (made by admin)</span>}</td>
+                    <td>{o.profile ? <>{o.profile.person}<br /><span className="muted">{o.profile.email} · {o.profile.company} · {o.profile.teamSize}</span></> : "—"}</td>
+                    <td>{o.profile ? <>{o.profile.testKind}<br /><span className="muted">{o.profile.site}</span></> : "—"}</td>
+                    <td>{o.projects}</td>
                   </tr>
                 ))}
               </tbody>

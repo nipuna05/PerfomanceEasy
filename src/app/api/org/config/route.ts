@@ -1,7 +1,11 @@
 import { NextResponse } from "next/server";
-import { adminKeyRequired } from "@/lib/limits";
+import { adminKeyRequired, durationCapFor, signupOpen, usersCapFor } from "@/lib/limits";
 
 export const dynamic = "force-dynamic";
 
-// Public: tells the org page whether creating an organization needs an admin key.
-export const GET = () => NextResponse.json({ createNeedsKey: adminKeyRequired() });
+// Public: tells the org page how organizations are created on this server.
+export const GET = () => NextResponse.json({
+  mode: signupOpen() ? "signup" : adminKeyRequired() ? "invite" : "open",
+  createNeedsKey: !signupOpen() && adminKeyRequired(),
+  signupLimits: signupOpen() ? { users: usersCapFor("signup"), seconds: durationCapFor("signup") } : null,
+});

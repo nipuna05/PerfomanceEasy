@@ -17,6 +17,8 @@ services:
         sync: false
       - key: PE_PASSWORD        # optional extra password box in front of everything
         sync: false
+      - key: PE_SIGNUP          # "open" = anyone can create an organization with a short quiz (with limits); remove for invite-only
+        value: open
       - key: PE_BLOCK_PRIVATE
         value: "1"
       - key: PE_MAX_USERS

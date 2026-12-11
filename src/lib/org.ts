@@ -8,7 +8,8 @@ const ROOT = process.env.PE_DATA_DIR || path.join(process.cwd(), "data");
 const DIR = path.join(ROOT, "orgs");
 fs.mkdirSync(DIR, { recursive: true });
 
-export interface Org { name: string; code: string; createdAt: string }
+export interface Profile { person: string; email: string; company: string; teamSize: string; testKind: string; site: string }
+export interface Org { name: string; code: string; createdAt: string; tier?: "signup"; profile?: Profile; ipHash?: string }
 export const COOKIE = "pe_org";
 
 const ALPHABET = "ABCDEFGHJKMNPQRSTUVWXYZ23456789"; // no 0/O/1/I/L: easy to read out loud
@@ -26,16 +27,22 @@ export function createOrgWithCode(name: string, code: string): string {
   return hash;
 }
 
-export function createOrg(name: string): { code: string; hash: string } {
+export function createOrg(name: string, extra: Partial<Org> = {}): { code: string; hash: string } {
   const code = `ORG-${group()}-${group()}-${group()}`; // 12 random characters, about 60 bits
   const hash = hashOf(code);
-  const org: Org = { name: name.trim() || "My organization", code, createdAt: new Date().toISOString() };
+  const org: Org = { name: name.trim() || "My organization", code, createdAt: new Date().toISOString(), ...extra };
   fs.writeFileSync(fileOf(hash), JSON.stringify(org, null, 2));
   return { code, hash };
 }
 
 export function getOrg(hash: string): Org | null {
   try { return JSON.parse(fs.readFileSync(fileOf(hash), "utf8")) as Org; } catch { return null; }
+}
+
+export function listOrgs(): Org[] {
+  return fs.readdirSync(DIR).filter((f) => f.endsWith(".json"))
+    .map((f) => { try { return JSON.parse(fs.readFileSync(path.join(DIR, f), "utf8")) as Org; } catch { return null; } })
+    .filter((o): o is Org => !!o).sort((a, b) => b.createdAt.localeCompare(a.createdAt));
 }
 
 export const findByCode = (code: string) => { const h = hashOf(code); return getOrg(h) ? h : null; };

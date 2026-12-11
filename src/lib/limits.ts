@@ -11,6 +11,13 @@ import type { Project } from "./types";
  */
 const list = (v?: string) => (v || "").split(",").map((x) => x.trim().toLowerCase()).filter(Boolean);
 export const adminKeyRequired = () => !!process.env.PE_ADMIN_KEY;
+/** PE_SIGNUP=open: anyone may create an organization by filling in a short form (with limits). */
+export const signupOpen = () => process.env.PE_SIGNUP === "open";
+export const signupPerDay = () => Math.max(1, Number(process.env.PE_SIGNUP_PER_DAY) || 3);
+export const maxOrgs = () => Math.max(1, Number(process.env.PE_MAX_ORGS) || 200);
+/** Organizations that signed themselves up get smaller test limits than ones you create. */
+export const usersCapFor = (tier?: string) => tier === "signup" ? Math.min(maxUsers(), Math.max(1, Number(process.env.PE_SIGNUP_MAX_USERS) || 20)) : maxUsers();
+export const durationCapFor = (tier?: string) => tier === "signup" ? Math.min(maxDuration(), Math.max(5, Number(process.env.PE_SIGNUP_MAX_DURATION) || 300)) : maxDuration();
 export const maxUsers = () => Math.max(1, Number(process.env.PE_MAX_USERS) || 2000);
 export const maxDuration = () => Math.max(5, Number(process.env.PE_MAX_DURATION) || 7200);
 

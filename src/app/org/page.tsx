@@ -14,16 +14,19 @@ export default function OrgPage() {
   const [copied, setCopied] = useState(false);
   const [key, setKey] = useState("");
   const [needsKey, setNeedsKey] = useState(false);
+  const [signup, setSignup] = useState<{ users: number; seconds: number } | null>(null);
+  const [quiz, setQuiz] = useState({ person: "", email: "", company: "", teamSize: "", testKind: "", site: "", consent: false });
+  const setQ = (k: string, v: string | boolean) => setQuiz((q) => ({ ...q, [k]: v }));
   const [server, setServer] = useState("");
   const [serverPw, setServerPw] = useState("");
   const [withPw, setWithPw] = useState(false);
-  useEffect(() => { fetch("/api/org/config").then((r) => r.json()).then((j) => setNeedsKey(!!j.createNeedsKey)); }, []);
+  useEffect(() => { fetch("/api/org/config").then((r) => r.json()).then((j) => { setNeedsKey(!!j.createNeedsKey); setSignup(j.signupLimits || null); }); }, []);
 
   const go = (v: View) => { setView(v); setErr(""); };
   const post = async (url: string, body: unknown) => { setBusy(true); setErr(""); const r = await fetch(url, { method: "POST", body: JSON.stringify(body) }); const j = await r.json(); setBusy(false); return { ok: r.ok, j }; };
 
   const enter = async (e: React.FormEvent) => { e.preventDefault(); const { ok, j } = await post("/api/org/enter", { code }); if (!ok) return setErr(j.error); location.href = "/"; };
-  const create = async (e: React.FormEvent) => { e.preventDefault(); const { ok, j } = await post("/api/org/create", { name, key }); if (!ok) return setErr(j.error || "Could not create the organization."); setCreated(j.code); };
+  const create = async (e: React.FormEvent) => { e.preventDefault(); const { ok, j } = await post("/api/org/create", { name, key, quiz }); if (!ok) return setErr(j.error || "Could not create the organization."); setCreated(j.code); };
   const connect = async (e: React.FormEvent) => {
     e.preventDefault();
     const { ok, j } = await post("/api/sync-client/connect", { serverUrl: server, code, serverPassword: serverPw, includePasswords: withPw });
@@ -75,6 +78,33 @@ export default function OrgPage() {
             <label>Organization name</label>
             <input autoFocus required placeholder="e.g. QA Team, Acme Ltd" value={name} onChange={(e) => setName(e.target.value)} />
             {needsKey && (<><label>Invite code</label><input required placeholder="INV-XXXX-XXXX-XXXX (from the person who runs this server)" value={key} onChange={(e) => setKey(e.target.value)} /></>)}
+            {signup && (
+              <>
+                <h3 style={{ margin: "18px 0 4px" }}>A few quick questions</h3>
+                <p className="muted" style={{ marginTop: 0 }}>Takes 30 seconds. It helps the server owner know who is using this.</p>
+                <label>Your name</label>
+                <input required value={quiz.person} onChange={(e) => setQ("person", e.target.value)} />
+                <label>Email (work or personal)</label>
+                <input required type="email" value={quiz.email} onChange={(e) => setQ("email", e.target.value)} />
+                <label>Company or team</label>
+                <input required value={quiz.company} onChange={(e) => setQ("company", e.target.value)} />
+                <label>Team size</label>
+                <select required value={quiz.teamSize} onChange={(e) => setQ("teamSize", e.target.value)}>
+                  <option value="">Choose...</option>{["1-5", "6-20", "21-100", "100+"].map((x) => <option key={x}>{x}</option>)}
+                </select>
+                <label>What will you test?</label>
+                <select required value={quiz.testKind} onChange={(e) => setQ("testKind", e.target.value)}>
+                  <option value="">Choose...</option>{["Web pages", "APIs", "Both"].map((x) => <option key={x}>{x}</option>)}
+                </select>
+                <label>Address of the first site or API you will test</label>
+                <input required placeholder="https://www.example.com" value={quiz.site} onChange={(e) => setQ("site", e.target.value)} />
+                <label style={{ display: "flex", gap: 8, alignItems: "flex-start", marginTop: 12 }}>
+                  <input type="checkbox" required checked={quiz.consent} onChange={(e) => setQ("consent", e.target.checked)} style={{ width: "auto", marginTop: 3 }} />
+                  <span>I own this site or have permission to load-test it.</span>
+                </label>
+                <p className="muted">Organizations created here can run tests of up to {signup.users} virtual users for {signup.seconds} seconds, on public websites only.</p>
+              </>
+            )}
             <p style={{ marginTop: 14 }}><button disabled={busy || !name.trim()}>{busy ? "Creating..." : "Create & get my code"}</button></p>
           </form>
         )}
