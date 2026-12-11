@@ -96,8 +96,8 @@ export default function OrgPage() {
                 <select required value={quiz.testKind} onChange={(e) => setQ("testKind", e.target.value)}>
                   <option value="">Choose...</option>{["Web pages", "APIs", "Both"].map((x) => <option key={x}>{x}</option>)}
                 </select>
-                <label>Address of the first site or API you will test</label>
-                <input required placeholder="https://www.example.com" value={quiz.site} onChange={(e) => setQ("site", e.target.value)} />
+                <label>Address of the first site or API you will test (optional)</label>
+                <input placeholder="https://www.example.com" value={quiz.site} onChange={(e) => setQ("site", e.target.value)} />
                 <label style={{ display: "flex", gap: 8, alignItems: "flex-start", marginTop: 12 }}>
                   <input type="checkbox" required checked={quiz.consent} onChange={(e) => setQ("consent", e.target.checked)} style={{ width: "auto", marginTop: 3 }} />
                   <span>I own this site or have permission to load-test it.</span>

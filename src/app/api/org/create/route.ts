@@ -38,7 +38,7 @@ export async function POST(req: Request) {
     if (!KINDS.includes(profile.testKind)) return bad("Please choose what you will test.");
     if (q.consent !== true) return bad("Please confirm you have permission to test the site.");
     const siteUrl = /^https?:\/\//i.test(profile.site) ? profile.site : `https://${profile.site}`;
-    const blocked = profile.site ? await checkTarget(siteUrl) : "Please enter the address of the site you want to test.";
+    const blocked = profile.site ? await checkTarget(siteUrl) : null; // optional, but if given it must be a public site
     if (blocked) return bad(blocked);
 
     const ipHash = createHash("sha256").update(id).digest("hex").slice(0, 16);
