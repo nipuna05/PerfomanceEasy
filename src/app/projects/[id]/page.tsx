@@ -4,6 +4,8 @@ import ProjectForm from "@/components/ProjectForm";
 import SiteAnalysis from "@/components/SiteAnalysis";
 import CredentialBox from "@/components/CredentialBox";
 import ApiTab from "@/components/ApiTab";
+import UserCalculator from "@/components/UserCalculator";
+import OwnershipBox, { type OwnershipData } from "@/components/OwnershipBox";
 import ScenarioEditor, { type History } from "@/components/ScenarioEditor";
 import type { Credential, LoadProfile, Project, Run, Scenario } from "@/lib/types";
 
@@ -22,8 +24,10 @@ export default function ProjectPage({ params }: { params: { id: string } }) {
   const [profile, setProfile] = useState<LoadProfile>({ users: 5, rampUpSec: 10, durationSec: 60, thinkTimeMs: 1000, ignoreTls: false, thresholds: { p95Ms: 2000, errorRatePct: 1 } });
   const [dirty, setDirty] = useState(false);
   const [history, setHistory] = useState<History>({});
-  const [limits, setLimits] = useState<{ users: number; seconds: number } | null>(null);
-  useEffect(() => { fetch("/api/org").then((r) => r.json()).then((j) => setLimits(j.limits || null)).catch(() => {}); }, []);
+  const [own, setOwn] = useState<OwnershipData | null>(null);
+  const loadOwn = useCallback(() => { fetch(`/api/projects/${id}/ownership`).then((r) => r.json()).then((j) => setOwn(j.hosts ? j : null)).catch(() => {}); }, [id]);
+  useEffect(() => { if (tab === "load") loadOwn(); }, [tab, loadOwn, p?.scenarios.length, p?.baseUrl]);
+  const limits = own ? own.effective : null; // the most users / seconds this project may use right now
 
   const refresh = useCallback(async () => {
     const [pr, rr] = await Promise.all([fetch(`/api/projects/${id}`).then((r) => r.json()), fetch(`/api/projects/${id}/runs`).then((r) => r.json())]);
@@ -191,6 +195,8 @@ export default function ProjectPage({ params }: { params: { id: string } }) {
           <div className="panel">
             <h3>Load profile</h3>
             <div className="row nogrow" style={{ marginBottom: 8 }}>{Object.entries(PRESETS).map(([k, v]) => <button key={k} className="sec" onClick={() => setProfile({ ...profile, ...v, users: Math.min(v.users ?? profile.users, limits?.users ?? 100000), durationSec: Math.min(v.durationSec ?? profile.durationSec, limits?.seconds ?? 100000) })}>{k}</button>)}</div>
+            {own && <OwnershipBox id={id} data={own} onChange={loadOwn} />}
+            <UserCalculator max={limits?.users ?? 100000} onUse={(u) => setProfile({ ...profile, users: u })} />
             <div style={{ background: "var(--surface2)", border: "1px solid var(--border)", borderRadius: 10, padding: "12px 14px", marginBottom: 12 }}>
               <label style={{ marginTop: 0 }}>How many virtual users?</label>
               <div style={{ display: "flex", gap: 14, alignItems: "center", flexWrap: "wrap" }}>
@@ -200,7 +206,7 @@ export default function ProjectPage({ params }: { params: { id: string } }) {
               <div className="row nogrow" style={{ marginTop: 8 }}>
                 {[1, 5, 10, 20, 50, 100, 200, 500].filter((n) => !limits || n <= limits.users).map((n) => <button key={n} className={profile.users === n ? "" : "sec"} style={{ padding: "3px 12px" }} onClick={() => setProfile({ ...profile, users: n })}>{n}</button>)}
               </div>
-              <p className="muted" style={{ margin: "8px 0 0" }}>One virtual user behaves like one person browsing: it opens the pages one after another, pauses for the think time, and repeats. {profile.users} user{profile.users === 1 ? "" : "s"} means about {profile.users} {profile.users === 1 ? "person" : "people"} using the site at the same time.{limits ? ` This server allows up to ${limits.users} users and ${limits.seconds} seconds per test.` : ""}</p>
+              <p className="muted" style={{ margin: "8px 0 0" }}>One virtual user behaves like one person browsing: it opens the pages one after another, pauses for the think time, and repeats. {profile.users} user{profile.users === 1 ? "" : "s"} means about {profile.users} {profile.users === 1 ? "person" : "people"} using the site at the same time.{limits ? ` Right now this project may use up to ${limits.users} users and ${limits.seconds} seconds per test.` : ""}</p>
               {profile.users > 100 && <p className="warn" style={{ marginTop: 8 }}>Large tests put real pressure on the site. Only use this on systems you own or have permission to test, and start smaller first.</p>}
             </div>
             <div className="row">

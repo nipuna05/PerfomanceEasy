@@ -18,6 +18,9 @@ export const signupOpen = () => process.env.PE_SIGNUP === "open";
 export const signupPerDay = () => Math.max(1, Number(process.env.PE_SIGNUP_PER_DAY) || 3);
 export const maxOrgs = () => Math.max(1, Number(process.env.PE_MAX_ORGS) || 200);
 /** Organizations that signed themselves up get smaller test limits than ones you create. */
+/** Cap for sites whose ownership the user has proven: whatever the server owner allows overall. */
+export const verifiedUsersCap = () => maxUsers();
+export const verifiedDurationCap = () => maxDuration();
 export const usersCapFor = (tier?: string) => tier === "signup" ? Math.min(maxUsers(), Math.max(1, Number(process.env.PE_SIGNUP_MAX_USERS) || 20)) : maxUsers();
 export const durationCapFor = (tier?: string) => tier === "signup" ? Math.min(maxDuration(), Math.max(5, Number(process.env.PE_SIGNUP_MAX_DURATION) || 300)) : maxDuration();
 export const maxUsers = () => Math.max(1, Number(process.env.PE_MAX_USERS) || 2000);

@@ -1,7 +1,8 @@
 import { NextResponse } from "next/server";
 import { startRun } from "@/lib/runManager";
-import { checkProject, durationCapFor, usersCapFor } from "@/lib/limits";
+import { checkProject, durationCapFor, usersCapFor, verifiedDurationCap, verifiedUsersCap } from "@/lib/limits";
 import { getOrg, ownProject } from "@/lib/org";
+import { unverifiedHosts } from "@/lib/ownership";
 import { listRuns } from "@/lib/store";
 import type { LoadProfile } from "@/lib/types";
 
@@ -22,11 +23,12 @@ export async function POST(req: Request, { params }: Ctx) {
   if (blocked) return NextResponse.json({ error: blocked }, { status: 400 });
   const b = (await req.json()) as Partial<LoadProfile>;
   const tier = getOrg(o.org)?.tier;
+  const proven = tier === "signup" && unverifiedHosts(o.org, p).length === 0; // every site in this test is proven to be theirs
   const clamp = (v: unknown, lo: number, hi: number, d: number) => Math.min(hi, Math.max(lo, Number(v) || d));
   const profile: LoadProfile = {
-    users: clamp(b.users, 1, usersCapFor(tier), 5),
+    users: clamp(b.users, 1, proven ? verifiedUsersCap() : usersCapFor(tier), 5),
     rampUpSec: clamp(b.rampUpSec, 0, 3600, 10),
-    durationSec: clamp(b.durationSec, 5, durationCapFor(tier), 60),
+    durationSec: clamp(b.durationSec, 5, proven ? verifiedDurationCap() : durationCapFor(tier), 60),
     thinkTimeMs: clamp(b.thinkTimeMs, 0, 60000, 1000),
     ignoreTls: !!b.ignoreTls,
     thresholds: { p95Ms: clamp(b.thresholds?.p95Ms, 50, 60000, 2000), errorRatePct: clamp(b.thresholds?.errorRatePct, 0, 100, 1) },
