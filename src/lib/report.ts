@@ -1,3 +1,4 @@
+import { barsSvg, stackedBarSvg, timelineSvg } from "./charts";
 import { compareRuns } from "./compare";
 import type { Finding, Project, Run } from "./types";
 
@@ -90,50 +91,135 @@ export function buildFindings(project: Project, run: Run | null, prev: Run | nul
 const e = (s: unknown) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]!));
 const COLORS = { critical: "#b91c1c", high: "#ea580c", medium: "#ca8a04", low: "#2563eb", info: "#64748b" };
 
-function chart(run: Run): string {
-  const tl = run.timeline;
-  if (tl.length < 2) return "<p class=muted>Not enough data for a chart.</p>";
-  const W = 760, H = 180, maxT = tl[tl.length - 1].t || 1;
-  const maxMs = Math.max(...tl.map((p) => p.avgMs), 1), maxV = Math.max(...tl.map((p) => p.vus), 1);
-  const line = (f: (p: (typeof tl)[0]) => number, max: number, col: string) =>
-    `<polyline fill="none" stroke="${col}" stroke-width="2" points="${tl.map((p) => `${(p.t / maxT) * W},${H - (f(p) / max) * (H - 10)}`).join(" ")}"/>`;
-  return `<svg viewBox="0 0 ${W} ${H}" width="100%" style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:6px">${line((p) => p.avgMs, maxMs, "#2563eb")}${line((p) => p.vus, maxV, "#16a34a")}${line((p) => p.errors, Math.max(...tl.map((x) => x.errors), 1), "#dc2626")}</svg>
-<p class=muted><span style="color:#2563eb">■</span> avg response (max ${maxMs} ms) &nbsp; <span style="color:#16a34a">■</span> active users (max ${maxV}) &nbsp; <span style="color:#dc2626">■</span> errors/sec &nbsp; · x axis: 0–${maxT} s</p>`;
+/** A short, plain-language suggestion for what to do about a finding. */
+export function fixHint(f: Finding): string {
+  if (f.category === "Authentication") return "Check the test username and password, and the login address. Then run the analysis again.";
+  if (f.category === "Availability") return /5\d\d|did not load/.test(f.title) ? "Look at the server logs for this address and fix the server error before load testing it." : "Fix or remove the broken link, or restore the missing page.";
+  if (f.category === "Functional") return "Open the failing address on its own. Fix the path, permissions or CORS setting, or remove references to files that no longer exist.";
+  if (f.category === "Console") return "Open the page in a browser, press F12 and fix the script error shown in the Console tab.";
+  if (/Regression/.test(f.title)) return "Compare what changed since the previous run (code, data, configuration) and review that change first.";
+  if (f.category === "Performance" && /Slow page/.test(f.title)) return "Check the page's biggest files and the server response time. Compress and cache files, and consider a CDN.";
+  if (f.category === "Performance") return "Profile this endpoint: look for slow database queries, missing caching and heavy responses.";
+  if (f.category === "Load test") return "Check server logs and resource limits (CPU, memory, database connections) at this load. Re-run with fewer users to find the breaking point.";
+  return "";
+}
+
+function verdictOf(project: Project, run: Run | null, findings: Finding[]) {
+  const crit = findings.filter((f) => f.severity === "critical").length, high = findings.filter((f) => f.severity === "high").length;
+  if (run?.verdict) {
+    const t = run.profile.thresholds;
+    if (run.verdict.passed && !crit) return { label: "PASS", color: "#16a34a", text: `All limits were met: p95 ${run.totals.p95Ms} ms (limit ${t.p95Ms} ms) and error rate ${run.totals.errorRatePct}% (limit ${t.errorRatePct}%).` + (high ? ` ${high} high-severity issue${high > 1 ? "s" : ""} still need attention.` : "") };
+    return { label: "FAIL", color: "#b91c1c", text: run.verdict.reasons.length ? run.verdict.reasons.join("; ") + "." : `${crit} critical issue${crit === 1 ? "" : "s"} found.` };
+  }
+  return crit || high
+    ? { label: "ISSUES FOUND", color: "#ea580c", text: `The site analysis found ${crit} critical and ${high} high-severity issues. No load test has been run yet.` }
+    : { label: "NO MAJOR ISSUES", color: "#16a34a", text: "The site analysis found no critical or high-severity issues. No load test has been run yet." };
 }
 
 export function renderReport(project: Project, run: Run | null, prev: Run | null = null): string {
   const findings = buildFindings(project, run, prev);
+  const bugs = findings.filter((f) => f.severity !== "info");
   const count = (s: Finding["severity"]) => findings.filter((f) => f.severity === s).length;
   const d = project.discovery, r = project.restrictions;
-  const verdict = run?.verdict
-    ? run.verdict.passed && !count("critical") ? ["PASS", "#16a34a"] : ["FAIL", "#b91c1c"]
-    : count("critical") || count("high") ? ["ISSUES FOUND", "#ea580c"] : ["NO MAJOR ISSUES", "#16a34a"];
+  const v = verdictOf(project, run, findings);
+  const t = run?.profile.thresholds;
   const row = (cells: unknown[], raw = false) => `<tr>${cells.map((c) => `<td>${raw ? c : e(c)}</td>`).join("")}</tr>`;
   const table = (head: string[], rows: string) => `<table><thead><tr>${head.map((h) => `<th>${h}</th>`).join("")}</tr></thead><tbody>${rows || `<tr><td colspan=${head.length} class=muted>None</td></tr>`}</tbody></table>`;
+  const tile = (value: string, label: string, color = "#0f172a", note = "") => `<div class=tile><b style="color:${color}">${value}</b><span>${label}</span>${note ? `<i>${note}</i>` : ""}</div>`;
+  const okc = (bad: boolean, warn = false) => (bad ? "#dc2626" : warn ? "#ca8a04" : "#16a34a");
 
-  return `<!DOCTYPE html><html><head><meta charset="utf-8"><title>Performance report - ${e(project.name)}</title><style>
-body{font:14px/1.5 system-ui,Segoe UI,sans-serif;color:#0f172a;max-width:1000px;margin:24px auto;padding:0 16px}
-h1{margin:0}h2{border-bottom:2px solid #e2e8f0;padding-bottom:4px;margin-top:32px}.muted{color:#64748b;font-size:12px}
-table{border-collapse:collapse;width:100%;font-size:12.5px}th,td{border:1px solid #e2e8f0;padding:5px 8px;text-align:left;vertical-align:top;word-break:break-word}th{background:#f1f5f9}
-.cards{display:flex;flex-wrap:wrap;gap:10px}.card{border:1px solid #e2e8f0;border-radius:8px;padding:8px 14px;min-width:110px}.card b{display:block;font-size:20px}
-.sev{color:#fff;border-radius:4px;padding:1px 7px;font-size:11px;font-weight:600;text-transform:uppercase}
-.verdict{display:inline-block;color:#fff;padding:4px 14px;border-radius:6px;font-weight:700;font-size:18px}
-@media print{body{margin:0}h2{break-after:avoid}tr{break-inside:avoid}}</style></head><body>
-<h1>Performance &amp; Health Report</h1>
-<p class=muted>${e(project.name)} · ${e(project.baseUrl)} · generated ${new Date().toLocaleString()}</p>
-<p><span class=verdict style="background:${verdict[1]}">${verdict[0]}</span></p>
+  // plain-language summary points
+  const pts: string[] = [];
+  const slowest = [...d.pages].sort((a, b) => b.loadMs - a.loadMs)[0];
+  if (d.pages.length) pts.push(`<b>${d.pages.length}</b> page${d.pages.length > 1 ? "s were" : " was"} opened. ${d.pages.filter((p) => p.status >= 400 || p.status === 0).length ? `<b>${d.pages.filter((p) => p.status >= 400 || p.status === 0).length}</b> failed to load.` : "All of them loaded."} ${slowest ? `The slowest was <b>${e(path(slowest.url))}</b> at <b>${slowest.loadMs} ms</b>.` : ""}`);
+  if (run) {
+    pts.push(`The load test used <b>${run.profile.users}</b> virtual users for <b>${run.profile.durationSec} s</b> and made <b>${run.totals.requests}</b> requests with an error rate of <b>${run.totals.errorRatePct}%</b>.`);
+    const worst = [...run.steps].sort((a, b) => b.p95 - a.p95)[0];
+    if (worst) pts.push(`The slowest step under load was <b>${e(worst.method)} ${e(path(worst.url))}</b> with p95 <b>${worst.p95} ms</b>.`);
+  }
+  pts.push(bugs.length ? `<b>${bugs.length}</b> issue${bugs.length > 1 ? "s were" : " was"} found. ${count("critical") + count("high") ? `<b>${count("critical") + count("high")}</b> are critical or high and should be fixed first.` : "None are critical or high."}` : "No issues were found.");
 
-<h2>1. Summary</h2><div class=cards>
-${(["critical", "high", "medium", "low"] as const).map((s) => `<div class=card><b style="color:${COLORS[s]}">${count(s)}</b>${s} bugs</div>`).join("")}
-<div class=card><b>${d.pages.length}</b>pages checked</div>
-${run ? `<div class=card><b>${run.totals.requests}</b>requests</div><div class=card><b>${run.totals.errorRatePct}%</b>error rate</div><div class=card><b>${run.totals.avgMs} ms</b>avg response</div><div class=card><b>${run.totals.p95Ms} ms</b>p95</div><div class=card><b>${run.totals.rps}</b>req/sec</div>` : ""}</div>
-${run?.verdict?.reasons.length ? `<p><b>Threshold breaches:</b> ${run.verdict.reasons.map(e).join("; ")}</p>` : ""}
+  const top = bugs.slice(0, 3);
+  const nav = [["summary", "Summary"], ["bugs", "Bugs & findings"], ["pages", "Pages"], ...(run ? [["load", "Load test"]] : []), ...(run && prev ? [["changes", "Changes"]] : []), ["setup", "Setup"], ["standards", "Standards"]];
+  let sec = 0;
+  const h2 = (id: string, title: string) => `<h2 id="${id}"><span>${++sec}</span>${title}</h2>`;
+  const pageBars = barsSvg(d.pages.map((p) => ({ label: path(p.url) || "/", value: p.loadMs })).sort((a, b) => b.value - a.value).slice(0, 15), { warn: 3000, bad: 5000, max: 6000 });
+  const stepBars = run ? barsSvg(run.steps.map((s) => ({ label: `${s.method} ${path(s.url)}`, value: s.p95 })).sort((a, b) => b.value - a.value).slice(0, 15), { warn: t!.p95Ms, bad: Math.max(t!.p95Ms * 2.5, 5000) }) : "";
 
-<h2>2. Bugs &amp; findings</h2>
-<p class=muted>Each finding is measured against the standards in the last section.</p>
-${table(["ID", "Severity", "Category", "Title", "Where", "Detail", "Standard"], findings.map((f) => row([f.id, `<span class=sev style="background:${COLORS[f.severity]}">${f.severity}</span>`, f.category, e(f.title), e(f.where), e(f.detail), e(f.standard)], true)).join(""))}
+  return `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Performance report - ${e(project.name)}</title><style>
+*{box-sizing:border-box}body{font:14px/1.55 system-ui,"Segoe UI",sans-serif;color:#0f172a;margin:0;background:#f1f5f9}
+.wrap{max-width:1040px;margin:0 auto;padding:0 18px 40px}
+.cover{background:linear-gradient(135deg,#0f172a,#312e81);color:#fff;padding:34px 0 26px}
+.cover .wrap{padding-bottom:0}.cover h1{margin:6px 0 4px;font-size:30px}.cover p{margin:0;color:#c7d2fe}.kicker{font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:#a5b4fc}
+.verdict{display:flex;align-items:center;gap:16px;margin-top:20px;background:rgba(255,255,255,.08);border-radius:14px;padding:14px 18px}
+.verdict .badge{font-size:26px;font-weight:800;padding:6px 20px;border-radius:10px;color:#fff;white-space:nowrap}.verdict span{font-size:15px;color:#e0e7ff}
+nav{position:sticky;top:0;background:#fff;border-bottom:1px solid #e2e8f0;z-index:5}nav .wrap{display:flex;gap:6px;flex-wrap:wrap;padding:8px 18px}
+nav a{color:#4338ca;text-decoration:none;font-size:13px;font-weight:600;padding:4px 10px;border-radius:8px}nav a:hover{background:#eef2ff}
+section{background:#fff;border:1px solid #e2e8f0;border-radius:14px;padding:6px 22px 20px;margin-top:18px}
+h2{display:flex;align-items:center;gap:10px;font-size:20px;margin:18px 0 12px}h2 span{background:#4f46e5;color:#fff;border-radius:50%;width:26px;height:26px;font-size:13px;display:grid;place-items:center}
+h3{margin:20px 0 8px;font-size:15px}.muted{color:#64748b;font-size:12.5px}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(135px,1fr));gap:10px;margin:10px 0}
+.tile{border:1px solid #e2e8f0;border-radius:12px;padding:12px 14px;background:#f8fafc}.tile b{display:block;font-size:24px;line-height:1.2}.tile span{font-size:12.5px;color:#475569}.tile i{display:block;font-size:11px;color:#94a3b8;font-style:normal}
+ul.points{margin:8px 0;padding-left:20px}ul.points li{margin:4px 0}
+table{border-collapse:collapse;width:100%;font-size:12.5px;margin:6px 0}th,td{border-bottom:1px solid #e2e8f0;padding:6px 9px;text-align:left;vertical-align:top;word-break:break-word}th{background:#f8fafc;color:#475569;font-size:11.5px;text-transform:uppercase;letter-spacing:.03em}
+.sev{color:#fff;border-radius:999px;padding:1px 9px;font-size:11px;font-weight:700;text-transform:uppercase}
+.bug{border:1px solid #e2e8f0;border-left:5px solid #94a3b8;border-radius:10px;padding:10px 14px;margin:10px 0;break-inside:avoid}
+.bug h4{margin:0 0 4px;font-size:14.5px}.bug .meta{font-size:12px;color:#64748b;margin-bottom:4px;word-break:break-all}.bug .fix{margin-top:6px;background:#f0fdf4;border-radius:8px;padding:6px 10px;font-size:13px;color:#166534}.bug .std{font-size:12px;color:#64748b;margin-top:4px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:18px}@media(max-width:760px){.two{grid-template-columns:1fr}.verdict{flex-direction:column;align-items:flex-start}}
+details summary{cursor:pointer;color:#4338ca;font-weight:600}pre{font-size:11px;white-space:pre-wrap;background:#f8fafc;padding:10px;border-radius:8px}
+footer{margin:22px 0 0;text-align:center}
+@media print{body{background:#fff}nav{display:none}.cover{-webkit-print-color-adjust:exact;print-color-adjust:exact}.tile,.sev,.bug,.badge,th{-webkit-print-color-adjust:exact;print-color-adjust:exact}section{break-inside:auto;border:0;padding:0}h2{break-after:avoid}tr{break-inside:avoid}}
+</style></head><body>
+<header class="cover"><div class="wrap"><div class="kicker">Performance &amp; health report</div><h1>${e(project.name)}</h1>
+<p>${e(project.baseUrl)} · generated ${e(new Date().toLocaleString())}${run ? ` · load test ${e(new Date(run.startedAt).toLocaleString())}` : ""}</p>
+<div class="verdict"><div class="badge" style="background:${v.color}">${v.label}</div><span>${e(v.text)}</span></div></div></header>
+<nav><div class="wrap">${nav.map(([id, l]) => `<a href="#${id}">${l}</a>`).join("")}</div></nav>
+<div class="wrap">
 
-<h2>3. Test setup</h2>
+<section>${h2("summary", "Summary")}
+<div class="tiles">
+${tile(String(count("critical") + count("high")), "critical + high bugs", okc(count("critical") > 0, count("high") > 0))}
+${tile(String(bugs.length), "bugs in total")}
+${tile(String(d.pages.length), "pages checked", "#0f172a", slowest ? `slowest ${slowest.loadMs} ms` : "")}
+${run ? tile(String(run.totals.requests), "requests", "#0f172a", `${run.totals.rps} per second`) + tile(`${run.totals.errorRatePct}%`, "error rate", okc(run.totals.errorRatePct > t!.errorRatePct), `limit ${t!.errorRatePct}%`) + tile(`${run.totals.avgMs} ms`, "average response") + tile(`${run.totals.p95Ms} ms`, "p95 response", okc(run.totals.p95Ms > t!.p95Ms), `limit ${t!.p95Ms} ms`) : ""}
+</div>
+<ul class="points">${pts.map((x) => `<li>${x}</li>`).join("")}</ul>
+<h3>Bugs by severity</h3>${stackedBarSvg((["critical", "high", "medium", "low"] as const).map((s) => ({ label: s, value: count(s), color: COLORS[s] })))}
+${top.length ? `<h3>Fix these first</h3><ol style="margin:6px 0;padding-left:20px">${top.map((f) => `<li><b>${e(f.title)}</b> <span class=muted>(${e(f.severity)}, ${e(f.category)})</span></li>`).join("")}</ol>` : ""}
+</section>
+
+<section>${h2("bugs", "Bugs &amp; findings")}
+<p class=muted>Every finding is measured against the standards listed at the end of this report.</p>
+${bugs.length ? bugs.map((f) => `<div class="bug" style="border-left-color:${COLORS[f.severity]}"><h4><span class=sev style="background:${COLORS[f.severity]}">${f.severity}</span> &nbsp;${e(f.id)} · ${e(f.title)}</h4>
+<div class=meta>${e(f.category)} · ${e(f.where)}</div><div>${e(f.detail)}</div>${fixHint(f) ? `<div class=fix><b>What to do:</b> ${e(fixHint(f))}</div>` : ""}<div class=std>Standard: ${e(f.standard)}</div></div>`).join("") : `<p style="padding:12px 16px;border-radius:10px;background:#dcfce7;color:#166534;font-weight:600">✔ No bugs were found.</p>`}
+${findings.filter((f) => f.severity === "info").map((f) => `<p class=muted>ℹ ${e(f.detail)}</p>`).join("")}
+</section>
+
+<section>${h2("pages", "Page navigation results")}
+<p class=muted>Single-user page load times in a real browser (headless Chromium), no load. Green is under 3 s, amber is over 3 s, red is over 5 s.</p>
+${pageBars}
+${table(["Status", "Page", "Title", "Load (ms)", "Forms", "API calls", "Failed res.", "Console err."], d.pages.map((p) => row([`<span class=sev style="background:${p.status >= 400 || p.status === 0 ? "#dc2626" : "#16a34a"}">${p.status || "ERR"}</span>`, e(p.url), e(p.title), p.loadMs, p.forms.length, p.apiCalls.length, p.failedRequests.length, p.consoleErrors.length], true)).join(""))}
+</section>
+
+${run ? `<section>${h2("load", "Load test results")}
+<div class="tiles">${tile(String(run.profile.users), "virtual users")}${tile(`${run.profile.durationSec} s`, "duration", "#0f172a", `ramp-up ${run.profile.rampUpSec} s`)}${tile(`${run.profile.thinkTimeMs} ms`, "think time")}${tile(String(run.totals.requests), "requests")}</div>
+<h3>Response time, users and errors over time</h3>${timelineSvg(run.timeline, { limitMs: t!.p95Ms })}
+<h3>p95 response time per step</h3><p class=muted>Amber starts at your limit (${t!.p95Ms} ms).</p>${stepBars}
+${table(["Scenario", "Step", "Method", "Count", "Errors", "Avg", "p50", "p90", "p95", "p99", "Max"], run.steps.map((s) => row([s.scenario, s.step, s.method, s.count, s.errors, s.avgMs, s.p50, s.p90, s.p95, s.p99, s.maxMs])).join(""))}
+<div class="two"><div><h3>Status codes</h3>${table(["Code", "Count"], Object.entries(run.statusCodes).map(([k, c]) => row([k, c])).join(""))}</div>
+<div><h3>Users logged in</h3>${table(["User", "Logged in"], run.sessions.map((s) => row([s.label, s.loggedIn ? "yes" : "NO"])).join(""))}</div></div>
+<h3>Error samples</h3>${table(["Step", "Status", "Message", "Times seen"], (() => { const m = new Map<string, { x: (typeof run.errorSamples)[0]; n: number }>(); for (const x of run.errorSamples) { const k = `${x.step}|${x.status}|${x.message}`; const g = m.get(k); if (g) g.n++; else m.set(k, { x, n: 1 }); } return [...m.values()].slice(0, 25).map(({ x, n }) => row([x.step, x.status, x.message, n])).join(""); })())}
+</section>` : `<section><h2><span>·</span>Load test</h2><p class=muted>No load test has been run yet, so this report covers the site analysis only.</p></section>`}
+
+${run && prev ? (() => {
+  const c = compareRuns(prev, run);
+  const tag: Record<string, [string, string]> = { "new-errors": ["NEW ERRORS", "#dc2626"], slower: ["SLOWER", "#ea580c"], "new-step": ["NEW STEP", "#7c3aed"], missing: ["NOT RUN", "#64748b"], fixed: ["FIXED", "#16a34a"], faster: ["FASTER", "#16a34a"], same: ["SAME", "#94a3b8"] };
+  return `<section>${h2("changes", "Changes since the previous run")}<p class=muted>Compared with the run from ${e(new Date(prev.startedAt).toLocaleString())} (${prev.profile.users} users, ${prev.profile.durationSec}s). ${c.newErrors} new errors · ${c.slower} slower · ${c.faster} faster · ${c.fixed} fixed. ${prev.profile.users !== run.profile.users || prev.profile.durationSec !== run.profile.durationSec ? "<b>The load settings differ, so treat the comparison with care.</b>" : ""}</p>
+<div class="tiles">${tile(`${prev.totals.p95Ms} → ${run.totals.p95Ms} ms`, "p95", okc(run.totals.p95Ms > prev.totals.p95Ms * 1.2 && run.totals.p95Ms - prev.totals.p95Ms > 100))}${tile(`${prev.totals.avgMs} → ${run.totals.avgMs} ms`, "average")}${tile(`${prev.totals.errorRatePct}% → ${run.totals.errorRatePct}%`, "error rate", okc(run.totals.errorRatePct > prev.totals.errorRatePct + 1))}</div>
+${table(["Result", "Step", "p95 before → after (ms)", "Errors before → after"], c.steps.map((x) => row([`<span class=sev style="background:${tag[x.verdict][1]}">${tag[x.verdict][0]}</span>`, e(`${x.scenario}: ${x.method} ${x.url}`), x.a && x.b ? `${x.a.p95} → ${x.b.p95}` : "-", x.a && x.b ? `${x.a.errors}/${x.a.count} → ${x.b.errors}/${x.b.count}` : "-"], true)).join(""))}</section>`;
+})() : ""}
+
+<section>${h2("setup", "Test setup")}
 ${table(["Item", "Value"], [
   row(["Target", project.baseUrl]), row(["Login URL", project.loginUrl || "(auto-detected)"]),
   row(["API authentication", project.apiAuth.type === "none" ? "none" : project.apiAuth.type]),
@@ -143,31 +229,14 @@ ${table(["Item", "Value"], [
   row(["Limitations / notes", r.notes || "none"]),
   ...(run ? [row(["Load profile", `${run.profile.users} users, ramp-up ${run.profile.rampUpSec}s, duration ${run.profile.durationSec}s, think ${run.profile.thinkTimeMs} ms`]), row(["Run", `${run.status}, ${run.elapsedSec}s elapsed, started ${run.startedAt}`])] : []),
 ].join(""))}
-
-<h2>4. Page navigation results</h2>
-${table(["Status", "Page", "Title", "Load (ms)", "Forms", "API calls", "Failed res.", "Console err."], d.pages.map((p) => row([p.status, p.url, p.title, p.loadMs, p.forms.length, p.apiCalls.length, p.failedRequests.length, p.consoleErrors.length])).join(""))}
-
-<h2>5. Scenarios</h2>
+<h3>Scenarios</h3>
 ${table(["Scenario", "Type", "Enabled", "Weight", "Steps", "Note"], project.scenarios.map((s) => row([s.name, s.type, s.enabled ? "yes" : "no", s.weight, s.steps.length, s.note || ""])).join(""))}
 <p class=muted>CRUD scenarios are generated disabled so write operations only run after you review them.</p>
+<details><summary>Discovery log</summary><pre>${e(d.log.join("\n"))}</pre></details>
+</section>
 
-${run ? `<h2>6. Load test results</h2>${chart(run)}
-${table(["Scenario", "Step", "Method", "Count", "Errors", "Avg", "p50", "p90", "p95", "p99", "Max"], run.steps.map((s) => row([s.scenario, s.step, s.method, s.count, s.errors, s.avgMs, s.p50, s.p90, s.p95, s.p99, s.maxMs])).join(""))}
-<h3>Status codes</h3>${table(["Code", "Count"], Object.entries(run.statusCodes).map(([k, v]) => row([k, v])).join(""))}
-<h3>Error samples</h3>${table(["Step", "Status", "Message"], run.errorSamples.slice(0, 25).map((x) => row([x.step, x.status, x.message])).join(""))}
-<h3>Users logged in</h3>${table(["User", "Logged in"], run.sessions.map((s) => row([s.label, s.loggedIn ? "yes" : "NO"])).join(""))}` : "<h2>6. Load test results</h2><p class=muted>No load test has been run yet - this report covers discovery only.</p>"}
-
-${run && prev ? (() => {
-  const c = compareRuns(prev, run);
-  const tag: Record<string, [string, string]> = { "new-errors": ["NEW ERRORS", "#dc2626"], slower: ["SLOWER", "#ea580c"], "new-step": ["NEW STEP", "#7c3aed"], missing: ["NOT RUN", "#64748b"], fixed: ["FIXED", "#16a34a"], faster: ["FASTER", "#16a34a"], same: ["SAME", "#94a3b8"] };
-  return `<h2>7. Changes since the previous run</h2><p class=muted>Compared with the run from ${e(new Date(prev.startedAt).toLocaleString())} (${prev.profile.users} users, ${prev.profile.durationSec}s). ${c.newErrors} new errors · ${c.slower} slower · ${c.faster} faster · ${c.fixed} fixed. ${prev.profile.users !== run.profile.users || prev.profile.durationSec !== run.profile.durationSec ? "<b>The load settings differ, so treat the comparison with care.</b>" : ""}</p>
-<div class=cards><div class=card><b>${prev.totals.p95Ms} → ${run.totals.p95Ms} ms</b>p95</div><div class=card><b>${prev.totals.avgMs} → ${run.totals.avgMs} ms</b>average</div><div class=card><b>${prev.totals.errorRatePct}% → ${run.totals.errorRatePct}%</b>error rate</div></div>
-${table(["Result", "Step", "p95 before → after (ms)", "Errors before → after"], c.steps.map((d) => row([`<span class=sev style="background:${tag[d.verdict][1]}">${tag[d.verdict][0]}</span>`, e(`${d.scenario}: ${d.method} ${d.url}`), d.a && d.b ? `${d.a.p95} → ${d.b.p95}` : "-", d.a && d.b ? `${d.a.errors}/${d.a.count} → ${d.b.errors}/${d.b.count}` : "-"], true)).join(""))}`;
-})() : ""}
-
-<h2>${run && prev ? 8 : 7}. Discovery log</h2><pre style="font-size:11px;white-space:pre-wrap">${e(d.log.join("\n"))}</pre>
-
-<h2>${run && prev ? 9 : 8}. Standards used</h2>${table(["Check", "Rule"], STANDARDS.map(([a, b]) => row([a, b])).join(""))}
-<p class=muted>Load figures come from this tool's HTTP-level generator, measured from the machine running it. Single-user page times come from headless Chromium. Use Ctrl+P to save as PDF.</p>
-</body></html>`;
+<section>${h2("standards", "Standards used")}${table(["Check", "Rule"], STANDARDS.map(([a, b]) => row([a, b])).join(""))}
+<p class=muted>Load figures come from this tool's HTTP-level generator, measured from the machine running it. Single-user page times come from headless Chromium. Press Ctrl+P to save this report as a PDF.</p></section>
+<footer class=muted>Created with Performance Easy</footer>
+</div></body></html>`;
 }

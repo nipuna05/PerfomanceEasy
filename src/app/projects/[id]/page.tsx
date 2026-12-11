@@ -74,12 +74,19 @@ export default function ProjectPage({ params }: { params: { id: string } }) {
             <a className="btn sec" href={`/api/projects/${id}/report?download=1`}>Download report</a>
           </div>
         </div>
+        <div className="chips">
+          <span className="chip"><b>{p.discovery.pages.length}</b>pages</span>
+          <span className="chip"><b>{enabled}/{p.scenarios.length}</b>scenarios on</span>
+          <span className="chip"><b>{p.credentials.length || "no"}</b>test user{p.credentials.length === 1 ? "" : "s"}</span>
+          <span className="chip"><b>{runs.filter((r) => r.status === "finished" || r.status === "stopped").length}</b>test runs</span>
+          {lastRun?.verdict && <span className={`chip`} style={{ background: lastRun.verdict.passed ? "color-mix(in srgb,var(--ok) 15%,var(--surface))" : "color-mix(in srgb,var(--bad) 15%,var(--surface))" }}><b>{lastRun.verdict.passed ? "PASS" : "FAIL"}</b>last run · p95 {lastRun.totals.p95Ms} ms · {lastRun.totals.errorRatePct}% errors</span>}
+        </div>
         {p.restrictions.notes && <p className="warn" style={{ marginTop: 10 }}><b>Limitations:</b> {p.restrictions.notes}</p>}
       </div>
 
       <div className="stepper">
         {([
-          ["discover", "Check site", p.probe?.status === "done"],
+          ["discover", "Check site", p.probe?.status === "done" || (!p.probe && p.discovery.status === "done")],
           ["discover", "Analyse", p.discovery.status === "done"],
           ["scenarios", "Scenarios", enabled > 0],
           ["load", "Run test", runs.length > 0],
@@ -99,7 +106,8 @@ export default function ProjectPage({ params }: { params: { id: string } }) {
       {tab === "discover" && (
         <div className="panel">
           <h3>Step 1 - Check the site</h3>
-          {(!p.probe || p.probe.status === "running") && <p>⏳ Opening the site to see whether it needs a login ...</p>}
+          {((!p.probe && p.discovery.status === "idle") || p.probe?.status === "running") && <p>⏳ Opening the site to see whether it needs a login ...</p>}
+          {!p.probe && p.discovery.status !== "idle" && <p>✅ The site was opened and analysed. {p.credentials.length ? "Test users were provided, so the login check was skipped." : ""}</p>}
           {p.probe?.status === "error" && (
             <>
               <p className="warn">{p.probe.reason}</p>

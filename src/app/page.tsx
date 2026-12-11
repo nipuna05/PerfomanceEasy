@@ -1,13 +1,23 @@
 "use client";
 import { useEffect, useState } from "react";
 import ProjectForm, { emptyDraft } from "@/components/ProjectForm";
-import type { Project } from "@/lib/types";
+import type { Project, Run } from "@/lib/types";
 
 export default function Home() {
   const [projects, setProjects] = useState<Project[] | null>(null);
   const [creating, setCreating] = useState(false);
   const [err, setErr] = useState("");
-  const load = () => fetch("/api/projects").then((r) => r.json()).then(setProjects);
+  const [last, setLast] = useState<Record<string, Omit<Run, "steps"> | undefined>>({});
+  const load = async () => {
+    const list: Project[] = await fetch("/api/projects").then((r) => r.json());
+    setProjects(list);
+    const entries = await Promise.all(list.map(async (p) => {
+      const runs: Omit<Run, "steps">[] = await fetch(`/api/projects/${p.id}/runs`).then((r) => r.json()).catch(() => []);
+      return [p.id, runs.find((x) => x.status === "finished" || x.status === "stopped")] as const;
+    }));
+    setLast(Object.fromEntries(entries));
+  };
+  const ago = (iso: string) => { const m = Math.round((Date.now() - Date.parse(iso)) / 60000); return m < 1 ? "just now" : m < 60 ? `${m} min ago` : m < 1440 ? `${Math.round(m / 60)} h ago` : `${Math.round(m / 1440)} d ago`; };
   useEffect(() => { load(); }, []);
 
   return (
@@ -31,17 +41,28 @@ export default function Home() {
             <p className="muted" style={{ marginTop: 14 }}>Tip: your organization code is in the 🏢 menu (top right). Share it so teammates see the same projects. <a href="https://nipuna05.github.io/PerfomanceEasy/#tour" target="_blank" rel="noreferrer">Watch the video tour</a></p>
           </div>
         )}
-        {projects?.map((p) => (
-          <div className="proj" key={p.id}>
-            <div className="meta">
-              <a className="name" href={`/projects/${p.id}`}>{p.name}</a>
-              <div className="muted">{p.baseUrl} · {p.discovery.pages.length} pages · {p.scenarios.length} scenarios</div>
+        {projects?.map((p) => {
+          const lr = last[p.id];
+          return (
+            <div className="proj" key={p.id}>
+              <div className="meta">
+                <a className="name" href={`/projects/${p.id}`}>{p.name}</a>
+                <div className="muted">{p.baseUrl} · {p.discovery.pages.length} pages · {p.scenarios.length} scenarios</div>
+              </div>
+              {lr?.verdict ? (
+                <div className="stat">
+                  <span className={`pill ${lr.verdict.passed ? "ok" : "bad"}`} style={{ alignSelf: "center" }}>{lr.verdict.passed ? "PASS" : "FAIL"}</span>
+                  <div><b>{lr.totals.p95Ms} ms</b>p95</div>
+                  <div><b>{lr.totals.errorRatePct}%</b>errors</div>
+                  <div><b>{ago(lr.startedAt)}</b>last run</div>
+                </div>
+              ) : <span className="muted">No test run yet</span>}
+              {p.restrictions.readOnly && <span className="pill mid">read-only</span>}
+              {p.credentials.length > 0 && <span className="pill" style={{ background: "#6366f1" }}>{p.credentials.length} user{p.credentials.length > 1 ? "s" : ""}</span>}
+              <a className="btn sec" href={`/projects/${p.id}`}>Open</a>
             </div>
-            {p.restrictions.readOnly && <span className="pill mid">read-only</span>}
-            {p.credentials.length > 0 && <span className="pill" style={{ background: "#6366f1" }}>{p.credentials.length} user{p.credentials.length > 1 ? "s" : ""}</span>}
-            <a className="btn sec" href={`/projects/${p.id}`}>Open</a>
-          </div>
-        ))}
+          );
+        })}
       </div>
       {creating && (
         <>

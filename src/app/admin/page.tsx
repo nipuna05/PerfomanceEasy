@@ -38,7 +38,13 @@ export default function AdminPage() {
         </div>
       ) : (
         <>
-          <div className="card">
+          <div className="cards" style={{ marginBottom: 16 }}>
+            <div className="card"><b>{orgs.length}</b>organizations</div>
+            <div className="card"><b>{orgs.reduce((a, o) => a + o.projects, 0)}</b>projects in total</div>
+            <div className="card"><b>{orgs.filter((o) => Date.now() - Date.parse(o.createdAt) < 7 * 86400000).length}</b>new this week</div>
+            <div className="card"><b>{list.filter((i) => !i.usedAt && !(i.expiresAt && Date.parse(i.expiresAt) < Date.now())).length}</b>unused invites</div>
+          </div>
+          <div className="card" style={{ marginBottom: 16 }}>
             <b>New invite code</b>
             <div style={{ display: "flex", gap: 8, marginTop: 8, flexWrap: "wrap" }}>
               <input style={{ flex: 2, minWidth: 180 }} value={note} onChange={(e) => setNote(e.target.value)} placeholder="Who is it for? (e.g. QA team Colombo)" />
@@ -49,7 +55,7 @@ export default function AdminPage() {
               <button onClick={make}>Create invite</button>
             </div>
           </div>
-          <div className="card">
+          <div className="card" style={{ marginBottom: 16 }}>
             <table>
               <thead><tr><th>Invite code</th><th>For</th><th>Status</th><th></th></tr></thead>
               <tbody>

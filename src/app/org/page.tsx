@@ -82,22 +82,31 @@ export default function OrgPage() {
               <>
                 <h3 style={{ margin: "18px 0 4px" }}>A few quick questions</h3>
                 <p className="muted" style={{ marginTop: 0 }}>Only the email and the tick-box are required. The rest is optional and helps the server owner know who is using this.</p>
+                <div className="grid2"><div>
                 <label>Your name (optional)</label>
                 <input value={quiz.person} onChange={(e) => setQ("person", e.target.value)} />
+                </div><div>
                 <label>Email (work or personal) *</label>
                 <input required type="email" value={quiz.email} onChange={(e) => setQ("email", e.target.value)} />
+                </div></div>
+                <div className="grid2"><div>
                 <label>Company or team (optional)</label>
                 <input value={quiz.company} onChange={(e) => setQ("company", e.target.value)} />
+                </div><div>
                 <label>Team size (optional)</label>
                 <select value={quiz.teamSize} onChange={(e) => setQ("teamSize", e.target.value)}>
                   <option value="">Skip</option>{["1-5", "6-20", "21-100", "100+"].map((x) => <option key={x}>{x}</option>)}
                 </select>
+                </div></div>
+                <div className="grid2"><div>
                 <label>What will you test? (optional)</label>
                 <select value={quiz.testKind} onChange={(e) => setQ("testKind", e.target.value)}>
                   <option value="">Skip</option>{["Web pages", "APIs", "Both"].map((x) => <option key={x}>{x}</option>)}
                 </select>
+                </div><div>
                 <label>Address of the first site or API you will test (optional)</label>
                 <input placeholder="https://www.example.com" value={quiz.site} onChange={(e) => setQ("site", e.target.value)} />
+                </div></div>
                 <label style={{ display: "flex", gap: 8, alignItems: "flex-start", marginTop: 12 }}>
                   <input type="checkbox" required checked={quiz.consent} onChange={(e) => setQ("consent", e.target.checked)} style={{ width: "auto", marginTop: 3 }} />
                   <span>I will only load-test sites that I own or have permission to test. *</span>

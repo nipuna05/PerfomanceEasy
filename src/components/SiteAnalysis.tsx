@@ -1,4 +1,5 @@
 "use client";
+import { barsSvg } from "@/lib/charts";
 import { buildFindings } from "@/lib/report";
 import type { Project } from "@/lib/types";
 
@@ -59,6 +60,11 @@ export default function SiteAnalysis({ p }: { p: Project }) {
             </ul>
           )}
         </div>
+      </div>
+
+      <div className="panel" style={{ boxShadow: "none", marginTop: 14 }}>
+        <b>Page load time</b> <span className="muted">single user · green under 3 s, amber over 3 s, red over 5 s</span>
+        <div style={{ marginTop: 8 }} dangerouslySetInnerHTML={{ __html: barsSvg([...pages].sort((a, b) => b.loadMs - a.loadMs).slice(0, 12).map((x) => ({ label: path(x.url), value: x.loadMs })), { warn: 3000, bad: 5000, max: 6000 }) }} />
       </div>
 
       <div className="panel" style={{ boxShadow: "none", marginTop: 14 }}>
