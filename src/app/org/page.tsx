@@ -2,7 +2,7 @@
 import { useEffect, useState } from "react";
 
 type View = "start" | "enter" | "create" | "connect";
-const TOUR = "https://nipuna05.github.io/PerfomanceEasy/#tour";
+const TOUR = "/welcome#tour";
 
 export default function OrgPage() {
   const [view, setView] = useState<View>("start");

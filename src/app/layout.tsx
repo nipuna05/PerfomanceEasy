@@ -17,7 +17,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html lang="en">
       <body>
-        <header><a className="brand" href="/"><span>⚡</span>Performance Easy</a><nav><a href="/">Projects</a><a href="https://nipuna05.github.io/PerfomanceEasy/" target="_blank" rel="noopener noreferrer" title="Video tour, downloads and the quick start guide">Help &amp; tour ↗</a></nav><div className="spacer" /><OrgBadge /><PwaRegister /></header>
+        <header><a className="brand" href="/"><span>⚡</span>Performance Easy</a><nav><a href="/">Projects</a><a href="/welcome" target="_blank" rel="noopener noreferrer" title="Video tour, downloads and the quick start guide">Help &amp; tour ↗</a></nav><div className="spacer" /><OrgBadge /><PwaRegister /></header>
         <main><OrgGate>{children}</OrgGate></main>
       </body>
     </html>
