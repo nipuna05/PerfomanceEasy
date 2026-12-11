@@ -28,6 +28,12 @@ export function buildFindings(project: Project, run: Run | null, prev: Run | nul
     if (!s.loggedIn) out.push(F({ severity: "high", category: "Authentication", title: `Login failed for user "${s.label}"`, where: project.loginUrl || project.baseUrl,
       detail: "This user was not used in the load test.", standard: "Every configured user must be able to log in." }));
 
+  const grouped = new Map<string, { severity: Finding["severity"]; category: Finding["category"]; title: string; detail: string; standard: string; pages: string[] }>();
+  const group = (x: { severity: Finding["severity"]; category: Finding["category"]; title: string; detail: string; standard: string; page: string }) => {
+    const k = `${x.category}|${x.title}|${x.detail}`;
+    const g = grouped.get(k);
+    if (g) { if (!g.pages.includes(x.page)) g.pages.push(x.page); } else grouped.set(k, { ...x, pages: [x.page] });
+  };
   for (const p of d.pages) {
     if (p.status === 0 || p.status >= 500)
       out.push(F({ severity: "critical", category: "Availability", title: p.status ? `Page returns HTTP ${p.status}` : "Page did not load", where: p.url, detail: "Server error or no response while opening the page.", standard: "Pages must return 2xx/3xx." }));
@@ -35,12 +41,22 @@ export function buildFindings(project: Project, run: Run | null, prev: Run | nul
       out.push(F({ severity: "high", category: "Availability", title: `Page not available (HTTP ${p.status})`, where: p.url, detail: "Link found on the site leads to an error page.", standard: "Pages must return 2xx/3xx." }));
     if (p.loadMs > 5000) out.push(F({ severity: "high", category: "Performance", title: `Slow page: ${p.loadMs} ms`, where: p.url, detail: "Page took more than 5 s to load (single user, no load).", standard: "Page load under 3 s." }));
     else if (p.loadMs > 3000) out.push(F({ severity: "medium", category: "Performance", title: `Slow page: ${p.loadMs} ms`, where: p.url, detail: "Page took more than 3 s to load (single user, no load).", standard: "Page load under 3 s." }));
-    for (const f of p.failedRequests)
-      out.push(F({ severity: f.status >= 500 ? "critical" : f.status === 0 || f.status === 404 ? "high" : "medium", category: "Functional",
-        title: f.status ? `${f.method} ${path(f.url)} returned ${f.status}` : `${f.method} ${path(f.url)} failed to load`, where: p.url,
-        detail: f.reason ? `Network error: ${f.reason}` : `A resource requested by this page returned HTTP ${f.status}.`, standard: "No failed network requests on page load." }));
+    for (const f of p.failedRequests) {
+      const important = /\.(js|mjs|json)(\?|$)|\/api\//i.test(f.url); // scripts and API calls matter more than images/fonts/css
+      const sev: Finding["severity"] = f.status >= 500 ? "critical" : important && (f.status === 0 || f.status >= 400) ? "high" : "medium";
+      group({ severity: sev, category: "Functional",
+        title: f.status ? `${f.method} ${path(f.url)} returned ${f.status}` : `${f.method} ${path(f.url)} failed to load`, page: p.url,
+        detail: f.reason ? `Network error: ${f.reason}` : `A resource requested by this page returned HTTP ${f.status}.`, standard: "No failed network requests on page load." });
+    }
     for (const c of p.consoleErrors)
-      out.push(F({ severity: "medium", category: "Console", title: "JavaScript console error", where: p.url, detail: c, standard: "No console errors on page load." }));
+      group({ severity: "medium", category: "Console", title: "JavaScript console error", page: p.url, detail: c.split(p.url + "/").join("this page").split(p.url).join("this page"), standard: "No console errors on page load." });
+  }
+  // issues that repeat on many pages are reported once, with the list of pages
+  for (const g of grouped.values()) {
+    const more = g.pages.length - 1;
+    out.push(F({ severity: g.severity, category: g.category, title: more > 0 ? `${g.title} (on ${g.pages.length} pages)` : g.title,
+      where: more > 0 ? `${g.pages[0]} and ${more} more page${more > 1 ? "s" : ""}` : g.pages[0],
+      detail: more > 0 ? `${g.detail} Seen on: ${g.pages.map(path).join(", ")}` : g.detail, standard: g.standard }));
   }
 
   if (run) {

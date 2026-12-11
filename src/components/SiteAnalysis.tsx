@@ -43,7 +43,7 @@ export default function SiteAnalysis({ p }: { p: Project }) {
             <li>Sections: {[...sections.entries()].map(([k, v]) => `${k} (${v})`).join(", ")}.</li>
             <li>{writeForms.length ? <>Possible CRUD (data-changing) forms: {writeForms.map((f) => `${f.method} ${path(f.action)} [${f.fields.length} fields]`).join("; ")}. {p.restrictions.readOnly ? "Read-only mode is on, so no scenarios are built for them." : "Generated as disabled scenarios - review before enabling."}</> : "No data-changing forms found."}</li>
             <li>{apis.size ? <>Background API calls: {[...apis.entries()].slice(0, 8).map(([k, v]) => `${k} → ${v}`).join("; ")}{apis.size > 8 ? " ..." : ""}.</> : "No background API calls seen."}</li>
-            <li>{p.scenarios.length} scenarios in the checklist ({p.scenarios.filter((s) => s.enabled).length} enabled).</li>
+            <li>{p.scenarios.length} scenario{p.scenarios.length === 1 ? "" : "s"} in the checklist ({p.scenarios.filter((s) => s.enabled).length} enabled).</li>
           </ul>
         </div>
         <div className="panel" style={{ boxShadow: "none", margin: 0 }}>
@@ -52,7 +52,7 @@ export default function SiteAnalysis({ p }: { p: Project }) {
             <ul style={{ margin: "8px 0 0", paddingLeft: 0, listStyle: "none" }}>
               {findings.slice(0, 8).map((f) => (
                 <li key={f.id} style={{ marginBottom: 6 }}>
-                  <span className="pill" style={{ background: SEV[f.severity] }}>{f.severity}</span> {f.title}<br /><span className="muted">{path(f.where)}</span>
+                  <span className="pill" style={{ background: SEV[f.severity] }}>{f.severity}</span> {f.title}<br /><span className="muted">{f.where.replace(/https?:\/\/[^/\s]+/g, "")}</span>
                 </li>
               ))}
               {findings.length > 8 && <li className="muted">+ {findings.length - 8} more in the report</li>}
