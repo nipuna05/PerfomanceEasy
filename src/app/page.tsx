@@ -19,7 +19,17 @@ export default function Home() {
         </div>
         {projects === null && <p className="muted">Loading...</p>}
         {projects?.length === 0 && !creating && (
-          <div className="empty"><b>No projects yet</b>Add a website or API address. The app checks if it needs a login, analyses it and builds the test scenarios for you.<br /><br /><button onClick={() => setCreating(true)}>+ Create your first project</button></div>
+          <div style={{ padding: "18px 6px" }}>
+            <h3 style={{ marginBottom: 4 }}>👋 You are in. Let&apos;s test your first website</h3>
+            <p className="muted" style={{ marginTop: 0 }}>This organization has no projects yet. A project is one website or API you want to test.</p>
+            <ol style={{ lineHeight: 2, paddingLeft: 20, margin: "10px 0 16px" }}>
+              <li>Click <b>Create your first project</b> and paste the website address (and a test user if the site needs a login).</li>
+              <li>The app opens the site, tells you if it needs a login, then analyses every page it can find.</li>
+              <li>Review the tests it built, press <b>Start load test</b>, then open the report.</li>
+            </ol>
+            <button onClick={() => setCreating(true)}>+ Create your first project</button>
+            <p className="muted" style={{ marginTop: 14 }}>Tip: your organization code is in the 🏢 menu (top right). Share it so teammates see the same projects. <a href="https://nipuna05.github.io/PerfomanceEasy/#tour" target="_blank" rel="noreferrer">Watch the video tour</a></p>
+          </div>
         )}
         {projects?.map((p) => (
           <div className="proj" key={p.id}>
