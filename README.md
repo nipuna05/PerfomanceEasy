@@ -95,6 +95,6 @@ The **Load test** tab has a calculator for this (Little's Law: people at once = 
 - from visits per day: busiest-hour share (usually 8-15%) × daily visits, then the same formula
 - from registered users: registered users × share active at the same time (staff systems 10-30%, public sites 1-5%)
 
-Real numbers come from analytics or server logs for the busiest hour of the busiest week. The calculator then proposes
+The easiest way is **From a log file**: choose an IIS, Apache or nginx access log (ask the server team for one busy day or week; they do not need to give you server access). It is analysed inside your browser and never uploaded. The app ignores images, scripts and bots, ends a visit after 30 minutes without a request, and shows the busiest hour, the average visit length and the most people active at the same moment. Without a log, use analytics (for example Google Analytics, Azure Application Insights) or the other methods. The calculator then proposes
 **Normal day (50%)**, **Peak (100%)**, **Stress (150%)** and **Spike (200%)**. Each virtual user acts like one real person
 (opens pages, pauses for the think time, repeats). The chosen size and the reasoning are saved with the run and printed in the report.
