@@ -45,7 +45,7 @@ export async function checkTarget(rawUrl: string): Promise<string | null> {
   if (process.env.PE_BLOCK_PRIVATE === "1") {
     const ips = net.isIP(host) ? [host] : await dns.lookup(host, { all: true }).then((r) => r.map((x) => x.address)).catch(() => []);
     if (!ips.length) return `Could not resolve "${host}".`;
-    if (ips.some(isPrivateIp)) return `"${host}" is an internal or private address. This server only tests public websites.`;
+    if (ips.some(isPrivateIp)) return `"${host}" is on a private network (localhost or an internal address), which this server cannot reach. Websites on the internet are fine, including pages behind a login. For internal sites use the desktop app on that network.`;
   }
   return null;
 }

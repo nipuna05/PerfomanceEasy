@@ -102,7 +102,7 @@ export default function OrgPage() {
                   <input type="checkbox" required checked={quiz.consent} onChange={(e) => setQ("consent", e.target.checked)} style={{ width: "auto", marginTop: 3 }} />
                   <span>I will only load-test sites that I own or have permission to test. *</span>
                 </label>
-                <p className="muted">Organizations created here can run tests of up to {signup.users} virtual users for {signup.seconds} seconds, on public websites only.</p>
+                <p className="muted">Organizations created here can run tests of up to {signup.users} virtual users for {signup.seconds} seconds. You can test public sites and also pages behind a login (add test credentials in your project). Sites on a private company network are not reachable from this server: use the desktop app for those.</p>
               </>
             )}
             <p style={{ marginTop: 14 }}><button disabled={busy || !name.trim()}>{busy ? "Creating..." : "Create & get my code"}</button></p>
