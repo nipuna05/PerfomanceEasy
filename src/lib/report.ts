@@ -1,3 +1,4 @@
+import { compareRuns } from "./compare";
 import type { Finding, Project, Run } from "./types";
 
 export const STANDARDS = [
@@ -15,7 +16,7 @@ const F = (f: Omit<Finding, "id">): Finding => ({ id: `B-${String(++n).padStart(
 const order = { critical: 0, high: 1, medium: 2, low: 3, info: 4 } as const;
 const path = (u: string) => { try { const x = new URL(u); return x.pathname + x.search; } catch { return u; } };
 
-export function buildFindings(project: Project, run: Run | null): Finding[] {
+export function buildFindings(project: Project, run: Run | null, prev: Run | null = null): Finding[] {
   n = 0;
   const out: Finding[] = [];
   const d = project.discovery;
@@ -56,6 +57,14 @@ export function buildFindings(project: Project, run: Run | null): Finding[] {
       if (s.p95 > 5000) out.push(F({ severity: "high", category: "Performance", title: `Very slow under load: p95 ${s.p95} ms`, where, detail: `Scenario "${s.scenario}", step "${s.step}". Average ${s.avgMs} ms, max ${s.maxMs} ms.`, standard: "Step p95 under 2 s." }));
       else if (s.p95 > 2000) out.push(F({ severity: "medium", category: "Performance", title: `Slow under load: p95 ${s.p95} ms`, where, detail: `Scenario "${s.scenario}", step "${s.step}". Average ${s.avgMs} ms, max ${s.maxMs} ms.`, standard: "Step p95 under 2 s." }));
     }
+    if (prev) {
+      for (const d of compareRuns(prev, run).steps) {
+        if (d.verdict === "new-errors" && d.b)
+          out.push(F({ severity: "high", category: "Load test", title: "Regression: step now fails", where: `${d.method} ${d.url}`, detail: `Error rate went from ${((d.a!.errors / d.a!.count) * 100).toFixed(1)}% to ${((d.b.errors / d.b.count) * 100).toFixed(1)}% compared with the previous run.`, standard: "No new failures between runs." }));
+        else if (d.verdict === "slower" && d.a && d.b)
+          out.push(F({ severity: "medium", category: "Performance", title: `Regression: p95 ${d.a.p95} ms → ${d.b.p95} ms`, where: `${d.method} ${d.url}`, detail: `${Math.round(d.p95Pct ?? 0)}% slower than the previous run (scenario "${d.scenario}").`, standard: "No slowdown over 20% and 100 ms between runs." }));
+      }
+    }
     const msg = run.message;
     if (msg) out.push(F({ severity: "info", category: "Load test", title: "Run notes", where: "Whole test", detail: msg, standard: "-" }));
   }
@@ -76,8 +85,8 @@ function chart(run: Run): string {
 <p class=muted><span style="color:#2563eb">■</span> avg response (max ${maxMs} ms) &nbsp; <span style="color:#16a34a">■</span> active users (max ${maxV}) &nbsp; <span style="color:#dc2626">■</span> errors/sec &nbsp; · x axis: 0–${maxT} s</p>`;
 }
 
-export function renderReport(project: Project, run: Run | null): string {
-  const findings = buildFindings(project, run);
+export function renderReport(project: Project, run: Run | null, prev: Run | null = null): string {
+  const findings = buildFindings(project, run, prev);
   const count = (s: Finding["severity"]) => findings.filter((f) => f.severity === s).length;
   const d = project.discovery, r = project.restrictions;
   const verdict = run?.verdict
@@ -105,7 +114,7 @@ ${run ? `<div class=card><b>${run.totals.requests}</b>requests</div><div class=c
 ${run?.verdict?.reasons.length ? `<p><b>Threshold breaches:</b> ${run.verdict.reasons.map(e).join("; ")}</p>` : ""}
 
 <h2>2. Bugs &amp; findings</h2>
-<p class=muted>Each finding is measured against the standards in section 8.</p>
+<p class=muted>Each finding is measured against the standards in the last section.</p>
 ${table(["ID", "Severity", "Category", "Title", "Where", "Detail", "Standard"], findings.map((f) => row([f.id, `<span class=sev style="background:${COLORS[f.severity]}">${f.severity}</span>`, f.category, e(f.title), e(f.where), e(f.detail), e(f.standard)], true)).join(""))}
 
 <h2>3. Test setup</h2>
@@ -132,9 +141,17 @@ ${table(["Scenario", "Step", "Method", "Count", "Errors", "Avg", "p50", "p90", "
 <h3>Error samples</h3>${table(["Step", "Status", "Message"], run.errorSamples.slice(0, 25).map((x) => row([x.step, x.status, x.message])).join(""))}
 <h3>Users logged in</h3>${table(["User", "Logged in"], run.sessions.map((s) => row([s.label, s.loggedIn ? "yes" : "NO"])).join(""))}` : "<h2>6. Load test results</h2><p class=muted>No load test has been run yet - this report covers discovery only.</p>"}
 
-<h2>7. Discovery log</h2><pre style="font-size:11px;white-space:pre-wrap">${e(d.log.join("\n"))}</pre>
+${run && prev ? (() => {
+  const c = compareRuns(prev, run);
+  const tag: Record<string, [string, string]> = { "new-errors": ["NEW ERRORS", "#dc2626"], slower: ["SLOWER", "#ea580c"], "new-step": ["NEW STEP", "#7c3aed"], missing: ["NOT RUN", "#64748b"], fixed: ["FIXED", "#16a34a"], faster: ["FASTER", "#16a34a"], same: ["SAME", "#94a3b8"] };
+  return `<h2>7. Changes since the previous run</h2><p class=muted>Compared with the run from ${e(new Date(prev.startedAt).toLocaleString())} (${prev.profile.users} users, ${prev.profile.durationSec}s). ${c.newErrors} new errors · ${c.slower} slower · ${c.faster} faster · ${c.fixed} fixed. ${prev.profile.users !== run.profile.users || prev.profile.durationSec !== run.profile.durationSec ? "<b>The load settings differ, so treat the comparison with care.</b>" : ""}</p>
+<div class=cards><div class=card><b>${prev.totals.p95Ms} → ${run.totals.p95Ms} ms</b>p95</div><div class=card><b>${prev.totals.avgMs} → ${run.totals.avgMs} ms</b>average</div><div class=card><b>${prev.totals.errorRatePct}% → ${run.totals.errorRatePct}%</b>error rate</div></div>
+${table(["Result", "Step", "p95 before → after (ms)", "Errors before → after"], c.steps.map((d) => row([`<span class=sev style="background:${tag[d.verdict][1]}">${tag[d.verdict][0]}</span>`, e(`${d.scenario}: ${d.method} ${d.url}`), d.a && d.b ? `${d.a.p95} → ${d.b.p95}` : "-", d.a && d.b ? `${d.a.errors}/${d.a.count} → ${d.b.errors}/${d.b.count}` : "-"], true)).join(""))}`;
+})() : ""}
 
-<h2>8. Standards used</h2>${table(["Check", "Rule"], STANDARDS.map(([a, b]) => row([a, b])).join(""))}
+<h2>${run && prev ? 8 : 7}. Discovery log</h2><pre style="font-size:11px;white-space:pre-wrap">${e(d.log.join("\n"))}</pre>
+
+<h2>${run && prev ? 9 : 8}. Standards used</h2>${table(["Check", "Rule"], STANDARDS.map(([a, b]) => row([a, b])).join(""))}
 <p class=muted>Load figures come from this tool's HTTP-level generator, measured from the machine running it. Single-user page times come from headless Chromium. Use Ctrl+P to save as PDF.</p>
 </body></html>`;
 }

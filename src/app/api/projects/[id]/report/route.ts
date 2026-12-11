@@ -12,7 +12,8 @@ export function GET(req: Request, { params }: { params: { id: string } }) {
   const url = new URL(req.url);
   const q = url.searchParams.get("run");
   const run = q === "none" ? null : q ? currentRun(q) ?? getRun(q) : listRuns(p.id)[0] ?? null;
+  const prev = run && q !== "none" ? listRuns(p.id).find((r) => r.id !== run.id && (r.status === "finished" || r.status === "stopped") && r.startedAt < run.startedAt) ?? null : null;
   const headers: Record<string, string> = { "content-type": "text/html; charset=utf-8" };
   if (url.searchParams.get("download")) headers["content-disposition"] = `attachment; filename="performance-report-${p.id}.html"`;
-  return new Response(renderReport(p, run), { headers });
+  return new Response(renderReport(p, run, prev), { headers });
 }
